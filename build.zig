@@ -43,5 +43,6 @@ pub fn build(b: *std.Build) void {
     });
     const tests = b.addTest(.{ .root_module = tests_module });
     const run_tests = b.addRunArtifact(tests);
+    run_tests.has_side_effects = true; //remove this to have tests only run when changes happen
     test_step.dependOn(&run_tests.step);
 }
