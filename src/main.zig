@@ -1,0 +1,31 @@
+const std = @import("std");
+const build_options = @import("build_options");
+const day1 = @import("day1.zig");
+
+pub fn main(init: std.process.Init) !void {
+    const arena = init.arena.allocator();
+    const args = try init.minimal.args.toSlice(arena);
+    const user_args = args[1..];
+
+    const day = if (user_args.len > 0)
+        try std.fmt.parseInt(u8, user_args[0], 10)
+    else
+        build_options.day;
+    if (day < 1 or day > 25) return error.InvalidDay;
+
+    const input_path = if (user_args.len > 1)
+        user_args[1]
+    else
+        try std.fmt.allocPrint(arena, "Input/real/day{d}.txt", .{day});
+
+    const answer = switch (day) {
+        1 => try day1.solve(init.io, input_path),
+        else => return error.DayNotImplemented,
+    };
+
+    var stdout_buffer: [128]u8 = undefined;
+    var stdout_file_writer: std.Io.File.Writer = .init(.stdout(), init.io, &stdout_buffer);
+    const stdout_writer = &stdout_file_writer.interface;
+    try stdout_writer.print("Day {d}: {d}\n", .{ day, answer });
+    try stdout_writer.flush();
+}
