@@ -1,2 +1,4 @@
 .zig-cache
 zig-out
+run_times_windows.txt
+run_times_linux.txt
