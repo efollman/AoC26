@@ -1,5 +1,4 @@
 const std = @import("std");
-const my = @import("my_tools.zig");
 
 const Point = struct {
     x: i64,
@@ -14,28 +13,41 @@ const Point = struct {
 };
 
 pub fn solve(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !u64 {
-    const list_of_lines = try my.line_reader(allocator, io, 256, path); // my reader function that just stores lines read as slice of slice of u8
+    var lineList: std.ArrayList([]u8) = .empty;
     defer {
-        for (list_of_lines) |l| {
-            allocator.free(l);
+        for (lineList.items) |slice| {
+            allocator.free(slice);
         }
-        allocator.free(list_of_lines);
+        lineList.deinit(allocator);
     }
+
+    var row_num: usize = 0;
 
     var point_list: std.ArrayList(Point) = .empty;
     defer point_list.deinit(allocator);
 
-    for (list_of_lines, 0..) |line, i| {
+    const file = try std.Io.Dir.cwd().openFile(io, path, .{});
+    defer file.close(io);
+
+    // Buffer must be at least as large as the longest line + delimiter
+    var file_buffer: [256]u8 = undefined;
+    var reader = file.reader(io, &file_buffer);
+    while (try reader.interface.takeDelimiter('\n')) |raw_line| {
+        // Strip '\r' if reading Windows CRLF line endings
+        const line = std.mem.trimEnd(u8, raw_line, "\r");
         for (line, 0..) |c, j| {
             if (c == '#') {
-                try point_list.append(allocator, Point{ .x = @intCast(i), .y = @intCast(j) });
+                try point_list.append(allocator, Point{ .x = @intCast(row_num), .y = @intCast(j) });
             }
         }
+
+        row_num += 1;
+        try lineList.append(allocator, try allocator.dupe(u8, line));
     }
 
-    if (list_of_lines.len == 0) return 0; //need this to prevent panic next line if no lines were loaded
-    const max_x: i64 = @intCast(list_of_lines[0].len - 1);
-    const max_y: i64 = @intCast(list_of_lines.len - 1);
+    if (lineList.items.len == 0) return 0; //need this to prevent panic next line if no lines were loaded
+    const max_x: i64 = @intCast(lineList.items[0].len - 1);
+    const max_y: i64 = @intCast(lineList.items.len - 1);
 
     var square_count: u64 = 0;
     for (point_list.items, 0..) |p1, i| {
@@ -51,7 +63,7 @@ pub fn solve(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !u64 {
             const p4: Point = .{ .x = p3.x - xchange, .y = p3.y - ychange };
             if (!p4.is_valid(max_x, max_y)) continue;
 
-            if (list_of_lines[@intCast(p3.x)][@intCast(p3.y)] == '#' and list_of_lines[@intCast(p4.x)][@intCast(p4.y)] == '#') square_count += 1;
+            if (lineList.items[@intCast(p3.x)][@intCast(p3.y)] == '#' and lineList.items[@intCast(p4.x)][@intCast(p4.y)] == '#') square_count += 1;
         }
     }
 
