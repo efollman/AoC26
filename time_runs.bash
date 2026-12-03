@@ -4,7 +4,7 @@ set -e
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$script_dir"
-output_file="$script_dir/time_runs_bash.txt"
+output_file="$script_dir/run_times_9800X3D_linux.txt"
 : > "$output_file"
 
 zig build -Doptimize=fast
