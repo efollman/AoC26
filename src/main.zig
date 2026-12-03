@@ -1,7 +1,7 @@
 const std = @import("std");
-const build_options = @import("build_options");
 const day1 = @import("day1.zig");
 const day2 = @import("day2.zig");
+const day3 = @import("day3.zig");
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
@@ -12,7 +12,7 @@ pub fn main(init: std.process.Init) !void {
     const day = if (user_args.len > 0)
         try std.fmt.parseInt(u8, user_args[0], 10)
     else
-        build_options.day;
+        1;
     if (day < 1 or day > 25) return error.InvalidDay;
 
     const input_path = if (user_args.len > 1)
@@ -23,6 +23,7 @@ pub fn main(init: std.process.Init) !void {
     const answer = switch (day) {
         1 => try day1.solve(arena, init.io, input_path),
         2 => try day2.solve(arena, init.io, input_path),
+        3 => try day3.solve(arena, init.io, input_path),
         else => return error.DayNotImplemented,
     };
 

@@ -3,23 +3,12 @@ const std = @import("std");
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
-    const selected_day = b.option(u8, "day", "Default Advent of Code day (1-25)");
-
-    if (selected_day) |day| {
-        if (day < 1 or day > 25) {
-            @panic("day must be between 1 and 25");
-        }
-    }
-
-    const options = b.addOptions();
-    options.addOption(u8, "day", selected_day orelse 1);
 
     const exe_module = b.createModule(.{
         .root_source_file = b.path("src/main.zig"),
         .target = target,
         .optimize = optimize,
     });
-    exe_module.addImport("build_options", options.createModule());
 
     const exe = b.addExecutable(.{
         .name = "AoC26",
@@ -34,10 +23,7 @@ pub fn build(b: *std.Build) void {
 
     const test_step = b.step("test", "Run Advent of Code tests");
     const tests_module = b.createModule(.{
-        .root_source_file = if (selected_day) |day|
-            b.path(b.fmt("src/day{d}.zig", .{day}))
-        else
-            b.path("src/all_tests.zig"),
+        .root_source_file = b.path("src/all_tests.zig"),
         .target = target,
         .optimize = optimize,
     });

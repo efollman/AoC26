@@ -1,17 +1,6 @@
 # AoC 2026
-
-The shared entry point dispatches to each day's solver in `src/dayN.zig`.
-Day modules export a `solve` function and can contain their own tests.
-
-```powershell
-zig build run -Dday=1
-zig build test -Dday=1
-```
-
-`-Dday` sets the default day for `run` and selects one day's tests. Without
-`-Dday`, the executable defaults to day 1 and `zig build test` runs all tests.
-To choose a day at runtime, pass it after `--`; an input path can optionally
-follow:
+`zig build test` runs all tests. The executable defaults to day 1; to choose a
+day at runtime, pass it after `--`. An input path can optionally follow:
 
 ```powershell
 zig build run -- 1
