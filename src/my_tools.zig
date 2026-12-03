@@ -1,6 +1,6 @@
 const std = @import("std");
 ///just an easier file reader, caller owns the memory
-pub fn easy_reader(allocator: std.mem.Allocator, io: std.Io, comptime buffersize: usize, localpath: []const u8) ![][]u8 {
+pub fn line_reader(allocator: std.mem.Allocator, io: std.Io, comptime buffersize: usize, localpath: []const u8) ![][]u8 {
     var lineList: std.ArrayList([]u8) = .empty;
     var linesAllocated: usize = 0;
     errdefer {
@@ -31,7 +31,7 @@ pub fn easy_reader(allocator: std.mem.Allocator, io: std.Io, comptime buffersize
 
 test "reader test" {
     const allocator = std.testing.allocator;
-    const lol = try easy_reader(allocator, std.testing.io, 64, "Input/eg/day1.txt");
+    const lol = try line_reader(allocator, std.testing.io, 64, "Input/eg/day1.txt");
     defer {
         for (lol) |l| {
             allocator.free(l);

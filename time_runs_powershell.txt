@@ -1,3 +1,3 @@
-day 1: 25.786 ms
-day 2: 27.634 ms
-day 3: 28.775 ms
+day 1: 23.520 ms
+day 2: 25.688 ms
+day 3: 27.928 ms

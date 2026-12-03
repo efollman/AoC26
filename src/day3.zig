@@ -14,7 +14,7 @@ const Point = struct {
 };
 
 pub fn solve(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !u64 {
-    const lol = try my.easy_reader(allocator, io, 256, path); // my easy reader function just stores lines read as slice of slice of u8
+    const lol = try my.line_reader(allocator, io, 256, path); // my reader function that just stores lines read as slice of slice of u8
     defer {
         for (lol) |l| {
             allocator.free(l);
