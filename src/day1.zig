@@ -13,7 +13,7 @@ pub fn solve(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !u64 {
     defer file.close(io);
 
     // Buffer must be at least as large as the longest line + delimiter
-    var file_buffer: [256]u8 = undefined;
+    var file_buffer: [10]u8 = undefined;
     var reader = file.reader(io, &file_buffer);
 
     while (try reader.interface.takeDelimiter('\n')) |raw_line| {
