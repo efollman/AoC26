@@ -1,6 +1,7 @@
 const std = @import("std");
 const build_options = @import("build_options");
 const day1 = @import("day1.zig");
+const day2 = @import("day2.zig");
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
@@ -21,6 +22,7 @@ pub fn main(init: std.process.Init) !void {
 
     const answer = switch (day) {
         1 => try day1.solve(arena, init.io, input_path),
+        2 => try day2.solve(arena, init.io, input_path),
         else => return error.DayNotImplemented,
     };
 
