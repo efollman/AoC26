@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 
 Push-Location $PSScriptRoot
 try {
-    $outputFile = Join-Path $PSScriptRoot 'time_runs_powershell.txt'
+    $outputFile = Join-Path $PSScriptRoot 'run_times_windows_laptop.txt'
     [System.IO.File]::WriteAllText($outputFile, '')
 
     zig build -Doptimize=fast
