@@ -4,6 +4,7 @@ const day1 = @import("day1.zig");
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
+    // defer arena.deinit();
     const args = try init.minimal.args.toSlice(arena);
     const user_args = args[1..];
 
@@ -19,7 +20,7 @@ pub fn main(init: std.process.Init) !void {
         try std.fmt.allocPrint(arena, "Input/real/day{d}.txt", .{day});
 
     const answer = switch (day) {
-        1 => try day1.solve(init.io, input_path),
+        1 => try day1.solve(arena, init.io, input_path),
         else => return error.DayNotImplemented,
     };
 
