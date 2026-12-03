@@ -14,18 +14,18 @@ const Point = struct {
 };
 
 pub fn solve(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !u64 {
-    const lol = try my.line_reader(allocator, io, 256, path); // my reader function that just stores lines read as slice of slice of u8
+    const list_of_lines = try my.line_reader(allocator, io, 256, path); // my reader function that just stores lines read as slice of slice of u8
     defer {
-        for (lol) |l| {
+        for (list_of_lines) |l| {
             allocator.free(l);
         }
-        allocator.free(lol);
+        allocator.free(list_of_lines);
     }
 
     var point_list: std.ArrayList(Point) = .empty;
     defer point_list.deinit(allocator);
 
-    for (lol, 0..) |line, i| {
+    for (list_of_lines, 0..) |line, i| {
         for (line, 0..) |c, j| {
             if (c == '#') {
                 try point_list.append(allocator, Point{ .x = @intCast(i), .y = @intCast(j) });
@@ -33,9 +33,9 @@ pub fn solve(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !u64 {
         }
     }
 
-    if (lol.len == 0) return 0; //need this to prevent panic next line if no lines were loaded
-    const max_x: i64 = @intCast(lol[0].len - 1);
-    const max_y: i64 = @intCast(lol.len - 1);
+    if (list_of_lines.len == 0) return 0; //need this to prevent panic next line if no lines were loaded
+    const max_x: i64 = @intCast(list_of_lines[0].len - 1);
+    const max_y: i64 = @intCast(list_of_lines.len - 1);
 
     var square_count: u64 = 0;
     for (point_list.items, 0..) |p1, i| {
@@ -49,7 +49,7 @@ pub fn solve(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !u64 {
             if (!p3.is_valid(max_x, max_y)) continue;
             const p4: Point = .{ .x = p3.x - xchange, .y = p3.y - ychange };
             if (!p4.is_valid(max_x, max_y)) continue;
-            if (lol[@intCast(p3.x)][@intCast(p3.y)] == '#' and lol[@intCast(p4.x)][@intCast(p4.y)] == '#') square_count += 1;
+            if (list_of_lines[@intCast(p3.x)][@intCast(p3.y)] == '#' and list_of_lines[@intCast(p4.x)][@intCast(p4.y)] == '#') square_count += 1;
         }
     }
 
