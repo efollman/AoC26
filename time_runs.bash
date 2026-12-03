@@ -1,18 +1,29 @@
 #!/usr/bin/env bash
 
+set -e
+
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+cd "$script_dir"
+output_file="$script_dir/time_runs_bash.txt"
+: > "$output_file"
+
 zig build -Doptimize=fast
 
 for i in {1..3}; do
-    start=${EPOCHREALTIME//.}
-    ./zig-out/bin/AoC26 $i
-    end=${EPOCHREALTIME//.}
+    total_us=0
+    for run in {1..10}; do
+        start=${EPOCHREALTIME//.}
+        ./zig-out/bin/AoC26 "$i" > /dev/null
+        end=${EPOCHREALTIME//.}
 
-    # Divide microseconds by 1,000 to get milliseconds
+        elapsed_us=$((end - start))
+        total_us=$((total_us + elapsed_us))
+    done
 
-    elapsed_us=$((end - start))
-    elapsed_ms=$(( elapsed_us / 1000))
-    elapsed_us=$((elapsed_us - (elapsed_ms*1000)))
+    average_us=$(((total_us + 5) / 10))
+    elapsed_ms=$((average_us / 1000))
+    elapsed_us=$((average_us % 1000))
 
-    echo "${elapsed_ms}.${elapsed_us} ms"
-    echo ""
+    line=$(printf 'day %d: %d.%03d ms' "$i" "$elapsed_ms" "$elapsed_us")
+    printf '%s\n' "$line" | tee -a "$output_file"
 done

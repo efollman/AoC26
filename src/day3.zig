@@ -1,5 +1,3 @@
-//bit slower than id like not sure how to get much faster, might be a clever way to build a tree while parsing the points, probably would be memory heavy though.
-
 const std = @import("std");
 const my = @import("my_tools.zig");
 
