@@ -45,10 +45,12 @@ pub fn solve(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !u64 {
 
             const xchange: i64 = p2.x - p1.x;
             const ychange: i64 = p2.y - p1.y;
+
             const p3: Point = .{ .x = p2.x - ychange, .y = p2.y + xchange };
             if (!p3.is_valid(max_x, max_y)) continue;
             const p4: Point = .{ .x = p3.x - xchange, .y = p3.y - ychange };
             if (!p4.is_valid(max_x, max_y)) continue;
+
             if (list_of_lines[@intCast(p3.x)][@intCast(p3.y)] == '#' and list_of_lines[@intCast(p4.x)][@intCast(p4.y)] == '#') square_count += 1;
         }
     }
