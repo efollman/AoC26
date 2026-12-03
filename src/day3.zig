@@ -13,12 +13,12 @@ const Point = struct {
 };
 
 pub fn solve(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !u64 {
-    var lineList: std.ArrayList([]u8) = .empty;
+    var line_list: std.ArrayList([]u8) = .empty;
     defer {
-        for (lineList.items) |slice| {
+        for (line_list.items) |slice| {
             allocator.free(slice);
         }
-        lineList.deinit(allocator);
+        line_list.deinit(allocator);
     }
 
     var row_num: usize = 0;
@@ -42,12 +42,12 @@ pub fn solve(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !u64 {
         }
 
         row_num += 1;
-        try lineList.append(allocator, try allocator.dupe(u8, line));
+        try line_list.append(allocator, try allocator.dupe(u8, line));
     }
 
-    if (lineList.items.len == 0) return 0; //need this to prevent panic next line if no lines were loaded
-    const max_x: i64 = @intCast(lineList.items[0].len - 1);
-    const max_y: i64 = @intCast(lineList.items.len - 1);
+    if (line_list.items.len == 0) return 0; //need this to prevent panic next line if no lines were loaded
+    const max_x: i64 = @intCast(line_list.items[0].len - 1);
+    const max_y: i64 = @intCast(line_list.items.len - 1);
 
     var square_count: u64 = 0;
     for (point_list.items, 0..) |p1, i| {
@@ -63,7 +63,7 @@ pub fn solve(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !u64 {
             const p4: Point = .{ .x = p3.x - xchange, .y = p3.y - ychange };
             if (!p4.is_valid(max_x, max_y)) continue;
 
-            if (lineList.items[@intCast(p3.x)][@intCast(p3.y)] == '#' and lineList.items[@intCast(p4.x)][@intCast(p4.y)] == '#') square_count += 1;
+            if (line_list.items[@intCast(p3.x)][@intCast(p3.y)] == '#' and line_list.items[@intCast(p4.x)][@intCast(p4.y)] == '#') square_count += 1;
         }
     }
 
