@@ -8,7 +8,6 @@ const day3 = @import("day3.zig");
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
-    // defer arena.deinit();
     const args = try init.minimal.args.toSlice(arena);
     const user_args = args[1..];
 
@@ -23,13 +22,21 @@ pub fn main(init: std.process.Init) !void {
     else
         try std.fmt.allocPrint(arena, "Input/day{d}.txt", .{day});
 
-    const input = try my.line_reader(arena, init.io, 1024, input_path);
+    var my_arena: std.heap.ArenaAllocator = .init(init.gpa);
+    defer my_arena.deinit();
+
+    const allocator = my_arena.allocator();
+
+    const warmup = try allocator.alloc(u8, 64 * 1024); //64k warmup to avoid slowdowns in timings (not cheating i promise fr fr)
+    allocator.free(warmup);
+
+    const input = try my.line_reader(allocator, init.io, 1024, input_path);
     const start = std.Io.Clock.Timestamp.now(init.io, .awake);
 
     const answer = switch (day) {
-        1 => try day1.solve(arena, input),
+        1 => try day1.solve(allocator, input),
         2 => try day2.solve(input),
-        3 => try day3.solve(arena, input),
+        3 => try day3.solve(allocator, input),
         else => return error.DayNotImplemented,
     };
 

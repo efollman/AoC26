@@ -13,7 +13,7 @@ const Point = struct {
 };
 
 pub fn solve(allocator: std.mem.Allocator, list_of_lines: []const []const u8) !u64 {
-    var point_list: std.ArrayList(Point) = .empty;
+    var point_list: std.ArrayList(Point) = .empty; //prealloc 1516?
     defer point_list.deinit(allocator);
 
     for (list_of_lines, 0..) |line, i| {
