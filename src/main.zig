@@ -4,6 +4,7 @@ const day1 = @import("day1.zig");
 const day2 = @import("day2.zig");
 const day3 = @import("day3.zig");
 const day4 = @import("day4.zig");
+const timings = @import("timings.zig");
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
@@ -49,6 +50,14 @@ pub fn main(init: std.process.Init) !void {
 
     const end = std.Io.Clock.Timestamp.now(init.io, .awake);
     const elapsed = start.durationTo(end);
+
+    // i ayye eyyed this idk, will check it over later
+    try timings.recordBestTime(
+        allocator,
+        init.io,
+        @intCast(elapsed.raw.nanoseconds),
+        day,
+    );
 
     var stdout_buffer: [128]u8 = undefined;
     var stdout_file_writer: std.Io.File.Writer = .init(.stdout(), init.io, &stdout_buffer);
