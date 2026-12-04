@@ -23,7 +23,7 @@ pub fn solve(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !u64 {
         const num = try std.fmt.parseInt(u64, line, 10);
 
         var isMissing: bool = true;
-        for (counts.items) |*count| {
+        for (counts.items) |*count| { //should try hashmap here would probs be much better
             if (count.num == num) {
                 isMissing = false;
                 count.count += 1;

@@ -1,17 +1,17 @@
 const std = @import("std");
 
 const Color = enum {
-    red,
     orange,
     yellow,
     green,
     blue,
     violet,
+    red,
 };
 
 pub fn solve(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !u64 {
-    var colors: std.ArrayList(Color) = .empty;
-    defer colors.deinit(allocator);
+    _ = allocator;
+    var color_counts: [6]u64 = @splat(0);
     const file = try std.Io.Dir.cwd().openFile(io, path, .{});
     defer file.close(io);
 
@@ -25,39 +25,31 @@ pub fn solve(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !u64 {
         if (bytes_read == 0) break;
         for (chunk_buffer[0..bytes_read]) |char| {
             color = switch (char) {
-                'r' => .red,
                 'o' => .orange,
                 'y' => .yellow,
                 'g' => .green,
                 'b' => .blue,
                 'v' => .violet,
+                'r' => .red,
                 else => continue,
             };
-            try colors.append(allocator, color);
+
+            color_counts[@backingInt(color)] += 1;
         }
     }
 
     var distance: u64 = 0;
     var curr_color: Color = .red;
-    while (colors.items.len > 0) {
-        var rm_i: usize = undefined;
-        var largest_diff: i8 = 0;
 
-        for (colors.items, 0..) |color, i| {
-            var diff: i8 = @as(i8, @backingInt(color)) - @as(i8, @backingInt(curr_color));
+    var i: usize = color_counts.len;
+    while (i > 0) {
+        i -= 1;
+        if (color_counts[i] != 0) {
+            var diff: i8 = @as(i8, @intCast(i)) - @as(i8, @backingInt(curr_color));
             if (diff <= 0) diff += 6;
-            if (diff == 6) {
-                largest_diff = 6;
-                rm_i = i;
-                break;
-            } else if (diff > largest_diff) {
-                largest_diff = diff;
-                rm_i = i;
-            }
+            curr_color = @fromBackingInt(@intCast(i));
+            distance += ((color_counts[i] - 1) * 6) + @as(u64, @intCast(diff));
         }
-
-        curr_color = colors.swapRemove(rm_i);
-        distance += @intCast(largest_diff);
     }
 
     return distance;
