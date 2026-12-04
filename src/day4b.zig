@@ -15,7 +15,7 @@ const InputErr = error{
 };
 
 pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
-    var big_code: std.ArrayList(Color) = .empty; //could initcapacity to optimize further;
+    var big_code: std.ArrayList(Color) = .empty; // its not necissary to allocate all of this but i dont want to deal with the math of itterating over \r\n without counting them.
     defer big_code.deinit(allocator);
 
     for (input) |char| {

@@ -34,8 +34,7 @@ pub fn solve(input: []const u8) u64 {
     while (i > 0) {
         i -= 1;
         if (color_counts[i] != 0) {
-            // this started hurting the brain, it works, it just assumes the wraparound math as its gauranteed because of how we are itterating.
-            const diff: u64 = i + 6 - @backingInt(curr_color);
+            const diff: u64 = i + 6 - @backingInt(curr_color); // this started hurting the brain, it works, it just assumes the wraparound math as its gauranteed because of how we are itterating.
             distance += ((color_counts[i] - 1) * 6) + diff;
             curr_color = @fromBackingInt(@intCast(i));
         }
