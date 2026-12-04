@@ -8,10 +8,11 @@ output_file="$script_dir/run_times_linux.txt"
 : > "$output_file"
 
 zig build -Doptimize=fast
+itter=100
 
 for i in {1..3}; do
     total_us=0
-    for run in {1..10}; do
+    for run in $(seq 1 "$itter"); do
         start=${EPOCHREALTIME//.}
         ./zig-out/bin/AoC26 "$i" > /dev/null
         end=${EPOCHREALTIME//.}
@@ -20,7 +21,7 @@ for i in {1..3}; do
         total_us=$((total_us + elapsed_us))
     done
 
-    average_us=$(((total_us + 5) / 10))
+    average_us=$(((total_us ) / itter))
     elapsed_ms=$((average_us / 1000))
     elapsed_us=$((average_us % 1000))
 

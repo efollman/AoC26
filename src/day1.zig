@@ -5,21 +5,11 @@ const NumCount = struct {
     count: u64 = 0,
 };
 
-pub fn solve(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !u64 {
+pub fn solve(allocator: std.mem.Allocator, input: []const []const u8) !u64 {
     var counts: std.ArrayList(NumCount) = .empty;
     defer counts.deinit(allocator);
 
-    const file = try std.Io.Dir.cwd().openFile(io, path, .{});
-    defer file.close(io);
-
-    // Buffer must be at least as large as the longest line + delimiter
-    var file_buffer: [10]u8 = undefined;
-    var reader = file.reader(io, &file_buffer);
-
-    while (try reader.interface.takeDelimiter('\n')) |raw_line| {
-        // Strip '\r' if reading Windows CRLF line endings
-        const line = std.mem.trimEnd(u8, raw_line, "\r");
-        // std.debug.print("{s}\n", .{ line });
+    for (input) |line| {
         const num = try std.fmt.parseInt(u64, line, 10);
 
         var isMissing: bool = true;
@@ -59,11 +49,59 @@ fn compare(current: *[3]NumCount, new: NumCount) void {
 }
 
 test "day1 Ex" {
-    const result = try solve(std.testing.allocator, std.testing.io, "Input/eg/day1.txt");
-    try std.testing.expectEqual(@as(u64, 193050), result);
+    try test_day_string(193050,
+        \\57
+        \\57
+        \\55
+        \\57
+        \\76
+        \\78
+        \\57
+        \\45
+        \\43
+        \\78
+        \\43
+        \\76
+        \\43
+        \\78
+        \\57
+        \\45
+        \\57
+        \\76
+        \\43
+        \\43
+        \\76
+    );
 }
 
 test "day1 real" {
-    const result = try solve(std.testing.allocator, std.testing.io, "Input/real/day1.txt");
-    try std.testing.expectEqual(@as(u64, 36672000), result);
+    try test_day_path(36672000, "Input/day1.txt");
+}
+
+const my = @import("my_tools.zig");
+
+fn test_day_string(expected: u64, text: []const u8) !void {
+    var allocator = std.testing.allocator;
+    const input = try my.line_splitter(allocator, text);
+    defer {
+        for (input) |item| {
+            allocator.free(item);
+        }
+        allocator.free(input);
+    }
+    const result = try solve(allocator, input);
+    try std.testing.expectEqual(expected, result);
+}
+
+fn test_day_path(expected: u64, path: []const u8) !void {
+    var allocator = std.testing.allocator;
+    const input = try my.line_reader(allocator, std.testing.io, 1024, path);
+    defer {
+        for (input) |item| {
+            allocator.free(item);
+        }
+        allocator.free(input);
+    }
+    const result = try solve(allocator, input);
+    try std.testing.expectEqual(expected, result);
 }
