@@ -12,21 +12,29 @@ const Point = struct {
     }
 };
 
-pub fn solve(allocator: std.mem.Allocator, list_of_lines: []const []const u8) !u64 {
+pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
     var point_list: std.ArrayList(Point) = .empty; //prealloc 1516?
     defer point_list.deinit(allocator);
+    var list_of_lines: std.ArrayList([]const u8) = .empty;
+    defer list_of_lines.deinit(allocator);
 
-    for (list_of_lines, 0..) |line, i| {
+    var lines = std.mem.splitScalar(u8,input,'\n');
+
+    var line_n: usize = 0;
+    while (lines.next()) |raw_line| : (line_n += 1)  {
+        // Strip trailing '\r' if handling Windows (CRLF) line endings
+        const line = std.mem.trimEnd(u8, raw_line, "\r");
+        try list_of_lines.append(allocator, line);
         for (line, 0..) |c, j| {
             if (c == '#') {
-                try point_list.append(allocator, Point{ .x = @intCast(i), .y = @intCast(j) });
+                try point_list.append(allocator, Point{ .x = @intCast(line_n), .y = @intCast(j) });
             }
         }
     }
 
-    if (list_of_lines.len == 0) return 0; //need this to prevent panic next line if no lines were loaded
-    const max_x: i64 = @intCast(list_of_lines[0].len - 1);
-    const max_y: i64 = @intCast(list_of_lines.len - 1);
+    if (list_of_lines.items.len == 0) return 0; //need this to prevent panic next line if no lines were loaded
+    const max_x: i64 = @intCast(list_of_lines.items[0].len - 1);
+    const max_y: i64 = @intCast(list_of_lines.items.len - 1);
 
     var square_count: u64 = 0;
     for (point_list.items, 0..) |p1, i| {
@@ -42,7 +50,7 @@ pub fn solve(allocator: std.mem.Allocator, list_of_lines: []const []const u8) !u
             const p4: Point = .{ .x = p3.x - xchange, .y = p3.y - ychange };
             if (!p4.is_valid(max_x, max_y)) continue;
 
-            if (list_of_lines[@intCast(p3.x)][@intCast(p3.y)] == '#' and list_of_lines[@intCast(p4.x)][@intCast(p4.y)] == '#') square_count += 1;
+            if (list_of_lines.items[@intCast(p3.x)][@intCast(p3.y)] == '#' and list_of_lines.items[@intCast(p4.x)][@intCast(p4.y)] == '#') square_count += 1;
         }
     }
 
@@ -74,30 +82,20 @@ test "day3 real" {
     try test_day_path(1907, "Input/day3.txt");
 }
 
-const my = @import("my_tools.zig");
-
 fn test_day_string(expected: u64, text: []const u8) !void {
-    var allocator = std.testing.allocator;
-    const input = try my.line_splitter(allocator, text);
-    defer {
-        for (input) |item| {
-            allocator.free(item);
-        }
-        allocator.free(input);
-    }
-    const result = try solve(allocator, input);
+    const result = try solve(std.testing.allocator, text);
     try std.testing.expectEqual(expected, result);
 }
 
 fn test_day_path(expected: u64, path: []const u8) !void {
-    var allocator = std.testing.allocator;
-    const input = try my.line_reader(allocator, std.testing.io, 1024, path);
-    defer {
-        for (input) |item| {
-            allocator.free(item);
-        }
-        allocator.free(input);
-    }
+    const allocator = std.testing.allocator;
+    const input = try std.Io.Dir.cwd().readFileAlloc(
+        std.testing.io,
+        path,
+        allocator,
+        .unlimited,
+    );
+    defer allocator.free(input);
     const result = try solve(allocator, input);
     try std.testing.expectEqual(expected, result);
 }

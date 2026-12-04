@@ -9,16 +9,10 @@ const Color = enum {
     red,
 };
 
-const InputErr = error{
-    InputEmpty,
-};
-
-pub fn solve(input: []const []const u8) !u64 {
-    if (input.len == 0) return InputErr.InputEmpty;
-
+pub fn solve(input: []const u8) u64 {
     var color_counts: [6]u64 = @splat(0);
 
-    for (input[0]) |char| {
+    for (input) |char| {
         var color: Color = undefined;
         color = switch (char) {
             'o' => .orange,
@@ -67,30 +61,20 @@ test "day2 real" {
     try test_day_path(5575, "Input/day2.txt");
 }
 
-const my = @import("my_tools.zig");
-
 fn test_day_string(expected: u64, text: []const u8) !void {
-    var allocator = std.testing.allocator;
-    const input = try my.line_splitter(allocator, text);
-    defer {
-        for (input) |item| {
-            allocator.free(item);
-        }
-        allocator.free(input);
-    }
-    const result = try solve(input);
+    const result = solve(text);
     try std.testing.expectEqual(expected, result);
 }
 
 fn test_day_path(expected: u64, path: []const u8) !void {
-    var allocator = std.testing.allocator;
-    const input = try my.line_reader(allocator, std.testing.io, 1024, path);
-    defer {
-        for (input) |item| {
-            allocator.free(item);
-        }
-        allocator.free(input);
-    }
-    const result = try solve(input);
+    const allocator = std.testing.allocator;
+    const input = try std.Io.Dir.cwd().readFileAlloc(
+        std.testing.io,
+        path,
+        allocator,
+        .unlimited,
+    );
+    defer allocator.free(input);
+    const result = solve(input);
     try std.testing.expectEqual(expected, result);
 }

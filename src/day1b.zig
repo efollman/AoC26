@@ -5,11 +5,14 @@ const NumCount = struct {
     count: u64 = 0,
 };
 
-pub fn solve(allocator: std.mem.Allocator, input: []const []const u8) !u64 {
+pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
     var counts: std.ArrayList(NumCount) = .empty;
     defer counts.deinit(allocator);
 
-    for (input) |line| {
+    var lines = std.mem.splitScalar(u8,input,'\n');
+    while (lines.next()) |raw_line| {
+        const line = std.mem.trimEnd(u8, raw_line, "\r"); // Strip trailing '\r' if handling Windows (CRLF) line endings
+
         const num = try std.fmt.parseInt(u64, line, 10);
 
         var isMissing: bool = true;
@@ -26,16 +29,16 @@ pub fn solve(allocator: std.mem.Allocator, input: []const []const u8) !u64 {
         }
     }
 
-    var biggest: [3]NumCount = undefined;
-    for (&biggest) |*big| {
+    var smallest: [3]NumCount = undefined;
+    for (&smallest) |*big| {
         big.* = .{ .num = 0, .count = std.math.maxInt(u64) };
     }
 
     for (counts.items) |count| {
-        compare(&biggest, count);
+        compare(&smallest, count);
     }
 
-    return biggest[0].num * biggest[1].num * biggest[2].num;
+    return smallest[0].num * smallest[1].num * smallest[2].num;
 }
 
 fn compare(current: *[3]NumCount, new: NumCount) void {
@@ -78,30 +81,20 @@ test "day1 real" {
     try test_day_path(36672000, "Input/day1.txt");
 }
 
-const my = @import("my_tools.zig");
-
 fn test_day_string(expected: u64, text: []const u8) !void {
-    var allocator = std.testing.allocator;
-    const input = try my.line_splitter(allocator, text);
-    defer {
-        for (input) |item| {
-            allocator.free(item);
-        }
-        allocator.free(input);
-    }
-    const result = try solve(allocator, input);
+    const result = try solve(std.testing.allocator, text);
     try std.testing.expectEqual(expected, result);
 }
 
 fn test_day_path(expected: u64, path: []const u8) !void {
-    var allocator = std.testing.allocator;
-    const input = try my.line_reader(allocator, std.testing.io, 1024, path);
-    defer {
-        for (input) |item| {
-            allocator.free(item);
-        }
-        allocator.free(input);
-    }
+    const allocator = std.testing.allocator;
+    const input = try std.Io.Dir.cwd().readFileAlloc(
+        std.testing.io,
+        path,
+        allocator,
+        .unlimited,
+    );
+    defer allocator.free(input);
     const result = try solve(allocator, input);
     try std.testing.expectEqual(expected, result);
 }

@@ -1,9 +1,10 @@
 const std = @import("std");
 
-const my = @import("my_tools.zig");
-
+const day1a = @import("day1a.zig");
 const day1b = @import("day1b.zig");
+const day2a = @import("day2a.zig");
 const day2b = @import("day2b.zig");
+const day3a = @import("day3a.zig");
 const day3b = @import("day3b.zig");
 const day4a = @import("day4a.zig");
 const day4b = @import("day4b.zig");
@@ -37,17 +38,29 @@ pub fn main(init: std.process.Init) !void {
 
     const allocator = my_arena.allocator();
 
+    const input = try std.Io.Dir.cwd().readFileAlloc(
+        init.io,
+        input_path,
+        arena,
+        .unlimited, // Or pass a max byte limit like .limited(1024 * 1024)
+    );
+    defer arena.free(input);
+
     const warmup = try allocator.alloc(u8, 64 * 1024); //64k warmup to avoid slowdowns in timings (not cheating i promise fr fr)
     allocator.free(warmup);
 
     const daynum: usize = (day - 1) * 2 + (part - 'a');
 
-    const input = try my.line_reader(allocator, init.io, 1024, input_path);
+
+
     const start = std.Io.Clock.Timestamp.now(init.io, .awake);
 
     const answer = switch (daynum) {
+        0 => try day1a.solve(allocator, input),
         1 => try day1b.solve(allocator, input),
-        3 => try day2b.solve(input),
+        2 => day2a.solve(input),
+        3 => day2b.solve(input),
+        4 => try day3a.solve(allocator, input),
         5 => try day3b.solve(allocator, input),
         6 => try day4a.solve(allocator, input),
         7 => try day4b.solve(allocator, input),

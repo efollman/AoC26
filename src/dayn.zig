@@ -1,8 +1,14 @@
 const std = @import("std");
 
-pub fn solve(allocator: std.mem.Allocator, input: []const []const u8) !u64 {
+pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
     _ = allocator;
-    _ = input;
+
+    var lines = std.mem.splitScalar(u8,input,'\n');
+    while (lines.next()) |raw_line| {
+        const line = std.mem.trimEnd(u8, raw_line, "\r"); // Strip trailing '\r' if handling Windows (CRLF) line endings
+        _ = line;
+    }
+
     return 0;
 }
 
@@ -14,30 +20,20 @@ test "dayn real" {
     try test_day_path(0, "Input/dayn.txt");
 }
 
-const my = @import("my_tools.zig");
-
 fn test_day_string(expected: u64, text: []const u8) !void {
-    var allocator = std.testing.allocator;
-    const input = try my.line_splitter(allocator, text);
-    defer {
-        for (input) |item| {
-            allocator.free(item);
-        }
-        allocator.free(input);
-    }
-    const result = try solve(allocator, input);
+    const result = try solve(std.testing.allocator, text);
     try std.testing.expectEqual(expected, result);
 }
 
 fn test_day_path(expected: u64, path: []const u8) !void {
-    var allocator = std.testing.allocator;
-    const input = try my.line_reader(allocator, std.testing.io, 1024, path);
-    defer {
-        for (input) |item| {
-            allocator.free(item);
-        }
-        allocator.free(input);
-    }
+    const allocator = std.testing.allocator;
+    const input = try std.Io.Dir.cwd().readFileAlloc(
+        std.testing.io,
+        path,
+        allocator,
+        .unlimited,
+    );
+    defer allocator.free(input);
     const result = try solve(allocator, input);
     try std.testing.expectEqual(expected, result);
 }

@@ -14,13 +14,16 @@ const InputErr = error{
     InvalidInput,
 };
 
-pub fn solve(allocator: std.mem.Allocator, input: []const []const u8) !u64 {
+pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
     var curr_code: std.ArrayList(Color) = try .initCapacity(allocator, 10);
     defer curr_code.deinit(allocator);
 
     var count: u64 = 0;
 
-    for (input) |code| {
+    var lines = std.mem.splitScalar(u8,input,'\n');
+    while (lines.next()) |raw_line| {
+        // Strip trailing '\r' if handling Windows (CRLF) line endings
+        const code = std.mem.trimEnd(u8, raw_line, "\r");
         for (code) |char| {
             try curr_code.append(allocator, switch (char) {
                 'r' => .red,
@@ -78,30 +81,20 @@ test "day4a real" {
     try test_day_path(7862, "Input/day4.txt");
 }
 
-const my = @import("my_tools.zig");
-
 fn test_day_string(expected: u64, text: []const u8) !void {
-    var allocator = std.testing.allocator;
-    const input = try my.line_splitter(allocator, text);
-    defer {
-        for (input) |item| {
-            allocator.free(item);
-        }
-        allocator.free(input);
-    }
-    const result = try solve(allocator, input);
+    const result = try solve(std.testing.allocator, text);
     try std.testing.expectEqual(expected, result);
 }
 
 fn test_day_path(expected: u64, path: []const u8) !void {
-    var allocator = std.testing.allocator;
-    const input = try my.line_reader(allocator, std.testing.io, 1024, path);
-    defer {
-        for (input) |item| {
-            allocator.free(item);
-        }
-        allocator.free(input);
-    }
+    const allocator = std.testing.allocator;
+    const input = try std.Io.Dir.cwd().readFileAlloc(
+        std.testing.io,
+        path,
+        allocator,
+        .unlimited,
+    );
+    defer allocator.free(input);
     const result = try solve(allocator, input);
     try std.testing.expectEqual(expected, result);
 }

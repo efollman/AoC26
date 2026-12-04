@@ -14,12 +14,11 @@ const InputErr = error{
     InvalidInput,
 };
 
-pub fn solve(allocator: std.mem.Allocator, input: []const []const u8) !u64 {
+pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
     var big_code: std.ArrayList(Color) = .empty; //could initcapacity to optimize further;
     defer big_code.deinit(allocator);
 
-    for (input) |code| {
-        for (code) |char| {
+    for (input) |char| {
             try big_code.append(allocator, switch (char) {
                 'r' => .red,
                 'o' => .orange,
@@ -28,9 +27,10 @@ pub fn solve(allocator: std.mem.Allocator, input: []const []const u8) !u64 {
                 'b' => .blue,
                 'v' => .violet,
                 '?' => .mystery,
+                '\n' => continue,
+                '\r' => continue,
                 else => return InputErr.InvalidInput,
             });
-        }
     }
 
     for (1..big_code.items.len + 1) |len| {
@@ -82,30 +82,20 @@ test "day4b real" {
     try test_day_path(1749, "Input/day4.txt");
 }
 
-const my = @import("my_tools.zig");
-
 fn test_day_string(expected: u64, text: []const u8) !void {
-    var allocator = std.testing.allocator;
-    const input = try my.line_splitter(allocator, text);
-    defer {
-        for (input) |item| {
-            allocator.free(item);
-        }
-        allocator.free(input);
-    }
-    const result = try solve(allocator, input);
+    const result = try solve(std.testing.allocator, text);
     try std.testing.expectEqual(expected, result);
 }
 
 fn test_day_path(expected: u64, path: []const u8) !void {
-    var allocator = std.testing.allocator;
-    const input = try my.line_reader(allocator, std.testing.io, 1024, path);
-    defer {
-        for (input) |item| {
-            allocator.free(item);
-        }
-        allocator.free(input);
-    }
+    const allocator = std.testing.allocator;
+    const input = try std.Io.Dir.cwd().readFileAlloc(
+        std.testing.io,
+        path,
+        allocator,
+        .unlimited,
+    );
+    defer allocator.free(input);
     const result = try solve(allocator, input);
     try std.testing.expectEqual(expected, result);
 }
