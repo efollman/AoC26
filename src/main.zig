@@ -51,8 +51,6 @@ pub fn main(init: std.process.Init) !void {
 
     const daynum: usize = (day - 1) * 2 + (part - 'a');
 
-
-
     const start = std.Io.Clock.Timestamp.now(init.io, .awake);
 
     const answer = switch (daynum) {

@@ -10,7 +10,6 @@ const Color = enum {
 };
 
 pub fn solve(input: []const u8) u64 {
-
     var distance: u64 = 0;
     var curr_color: Color = .red;
 
@@ -24,7 +23,7 @@ pub fn solve(input: []const u8) u64 {
             'v' => .violet,
             else => continue,
         };
-        var diff: u64 = @as(u64,@backingInt(color)) + 6 - @as(u64,@backingInt(curr_color));
+        var diff: u64 = @as(u64, @backingInt(color)) + 6 - @as(u64, @backingInt(curr_color));
         if (diff > 6) diff -= 6;
         distance += diff;
         curr_color = color;

@@ -20,7 +20,7 @@ pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
 
     var count: u64 = 0;
 
-    var lines = std.mem.splitScalar(u8,input,'\n');
+    var lines = std.mem.splitScalar(u8, input, '\n');
     while (lines.next()) |raw_line| {
         // Strip trailing '\r' if handling Windows (CRLF) line endings
         const code = std.mem.trimEnd(u8, raw_line, "\r");

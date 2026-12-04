@@ -18,10 +18,10 @@ pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
     var list_of_lines: std.ArrayList([]const u8) = .empty;
     defer list_of_lines.deinit(allocator);
 
-    var lines = std.mem.splitScalar(u8,input,'\n');
+    var lines = std.mem.splitScalar(u8, input, '\n');
 
     var line_n: usize = 0;
-    while (lines.next()) |raw_line| : (line_n += 1)  {
+    while (lines.next()) |raw_line| : (line_n += 1) {
         // Strip trailing '\r' if handling Windows (CRLF) line endings
         const line = std.mem.trimEnd(u8, raw_line, "\r");
         try list_of_lines.append(allocator, line);
@@ -41,9 +41,9 @@ pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
         for (point_list.items[i + 1 ..]) |p2| {
             if (!(p2.x == p1.x and p2.y >= p1.y)) continue;
 
-            const side_length: i64 = p2.y-p1.y;
+            const side_length: i64 = p2.y - p1.y;
 
-            const p3: Point = .{ .x = p2.x + side_length, .y = p2.y};
+            const p3: Point = .{ .x = p2.x + side_length, .y = p2.y };
             if (!p3.is_valid(max_x, max_y)) continue;
             const p4: Point = .{ .x = p3.x, .y = p1.y };
             if (!p4.is_valid(max_x, max_y)) continue;

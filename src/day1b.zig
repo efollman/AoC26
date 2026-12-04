@@ -9,7 +9,7 @@ pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
     var counts: std.ArrayList(NumCount) = .empty;
     defer counts.deinit(allocator);
 
-    var lines = std.mem.splitScalar(u8,input,'\n');
+    var lines = std.mem.splitScalar(u8, input, '\n');
     while (lines.next()) |raw_line| {
         const line = std.mem.trimEnd(u8, raw_line, "\r"); // Strip trailing '\r' if handling Windows (CRLF) line endings
 

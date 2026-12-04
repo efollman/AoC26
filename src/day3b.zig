@@ -18,10 +18,10 @@ pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
     var list_of_lines: std.ArrayList([]const u8) = .empty;
     defer list_of_lines.deinit(allocator);
 
-    var lines = std.mem.splitScalar(u8,input,'\n');
+    var lines = std.mem.splitScalar(u8, input, '\n');
 
     var line_n: usize = 0;
-    while (lines.next()) |raw_line| : (line_n += 1)  {
+    while (lines.next()) |raw_line| : (line_n += 1) {
         // Strip trailing '\r' if handling Windows (CRLF) line endings
         const line = std.mem.trimEnd(u8, raw_line, "\r");
         try list_of_lines.append(allocator, line);

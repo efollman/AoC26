@@ -19,18 +19,18 @@ pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
     defer big_code.deinit(allocator);
 
     for (input) |char| {
-            try big_code.append(allocator, switch (char) {
-                'r' => .red,
-                'o' => .orange,
-                'y' => .yellow,
-                'g' => .green,
-                'b' => .blue,
-                'v' => .violet,
-                '?' => .mystery,
-                '\n' => continue,
-                '\r' => continue,
-                else => return InputErr.InvalidInput,
-            });
+        try big_code.append(allocator, switch (char) {
+            'r' => .red,
+            'o' => .orange,
+            'y' => .yellow,
+            'g' => .green,
+            'b' => .blue,
+            'v' => .violet,
+            '?' => .mystery,
+            '\n' => continue,
+            '\r' => continue,
+            else => return InputErr.InvalidInput,
+        });
     }
 
     for (1..big_code.items.len + 1) |len| {
