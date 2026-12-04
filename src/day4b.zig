@@ -10,7 +10,7 @@ const Color = enum {
     mystery,
 };
 
-const InputErr = error {
+const InputErr = error{
     InvalidInput,
 };
 
@@ -20,7 +20,7 @@ pub fn solve(allocator: std.mem.Allocator, input: []const []const u8) !u64 {
 
     for (input) |code| {
         for (code) |char| {
-            try big_code.append(allocator,switch (char) {
+            try big_code.append(allocator, switch (char) {
                 'r' => .red,
                 'o' => .orange,
                 'y' => .yellow,
@@ -33,8 +33,8 @@ pub fn solve(allocator: std.mem.Allocator, input: []const []const u8) !u64 {
         }
     }
 
-    for (1..big_code.items.len+1) |len| {
-        if (isSolvable(big_code.items,len)) {
+    for (1..big_code.items.len + 1) |len| {
+        if (isSolvable(big_code.items, len)) {
             return len;
         }
     }
@@ -47,11 +47,11 @@ fn isSolvable(code: []const Color, len: usize) bool {
         var candidate: Color = .mystery;
         var j: usize = i;
         while (j < code.len) : (j += len) {
-            if (code[j] == .mystery){
+            if (code[j] == .mystery) {
                 continue;
             } else if (candidate == .mystery) {
                 candidate = code[j];
-            } else if (candidate != code[j]){
+            } else if (candidate != code[j]) {
                 return false;
             }
         }
