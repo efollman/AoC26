@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const BUFFSIZE = 20;
+const BUFFSIZE = 5; //4 digit max +1 for append
 
 fn append(num: u64, a: u64) !u64 {
     if (num == 0) return a;
@@ -102,6 +102,18 @@ fn press_button(num: u64, button: Button) !u64 {
     };
 }
 
+fn recursive_buttons(num: u64, buttons: []const Button, map: *std.AutoHashMap(u64, u0)) !void {
+    for (buttons) |button| {
+        const new_num: u64 = try press_button(num, button);
+        if (new_num == num or new_num > 9999 or map.contains(new_num)) {
+            continue;
+        } else {
+            try map.put(new_num, 0);
+            try recursive_buttons(new_num, buttons, map);
+        }
+    }
+}
+
 pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
     var numbers: std.AutoHashMap(u64, u0) = .init(allocator);
     defer numbers.deinit();
@@ -109,19 +121,7 @@ pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
     const buttons = try parse_buttons(allocator, input);
     defer allocator.free(buttons);
 
-    for (buttons) |button1| {
-        for (buttons) |button2| {
-            for (buttons) |button3| {
-                var num: u64 = 0;
-                num = try press_button(num, button1);
-                try numbers.put(num, 0);
-                num = try press_button(num, button2);
-                try numbers.put(num, 0);
-                num = try press_button(num, button3);
-                try numbers.put(num, 0);
-            }
-        }
-    }
+    try recursive_buttons(0, buttons, &numbers);
 
     var sum_of_nums: u64 = 0;
 
@@ -134,11 +134,11 @@ pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
 }
 
 test "day5 Ex" {
-    try test_day_string(4268, "[9] [*9] [/2] [1->9] [oct] [bksp]");
+    try test_day_string(35332647, "[9] [*9] [/2] [1->9] [oct] [bksp]");
 }
 
 test "day5 real" {
-    try test_day_path(20445, "Input/day5.txt");
+    try test_day_path(40091834, "Input/day5.txt");
 }
 
 fn test_day_string(expected: u64, text: []const u8) !void {
