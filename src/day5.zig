@@ -130,16 +130,15 @@ pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
         sum_of_nums += entry.key_ptr.*;
     }
 
-    std.debug.print("{d}\n", .{sum_of_nums});
-    return 0;
+    return sum_of_nums;
 }
 
 test "day5 Ex" {
-    try test_day_string(0, "[9] [*9] [/2] [1->9] [oct] [bksp]");
+    try test_day_string(4268, "[9] [*9] [/2] [1->9] [oct] [bksp]");
 }
 
 test "day5 real" {
-    try test_day_path(0, "Input/day5.txt");
+    try test_day_path(20445, "Input/day5.txt");
 }
 
 fn test_day_string(expected: u64, text: []const u8) !void {
