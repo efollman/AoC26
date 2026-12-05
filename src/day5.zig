@@ -45,9 +45,7 @@ const Button = struct {
 
     fn octal(num: u64) !u64 {
         var buf: [BUFFSIZE]u8 = undefined;
-        const str = try std.fmt.bufPrint(&buf, "{o}", .{
-            num,
-        });
+        const str = try std.fmt.bufPrint(&buf, "{o}", .{num});
         return try std.fmt.parseInt(u64, str, 10);
     }
 
