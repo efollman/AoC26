@@ -9,14 +9,6 @@ fn append(num: u64, a: u64) !u64 {
     return try std.fmt.parseInt(u64, str, 10);
 }
 
-fn multiply(num: u64, a: u64) u64 {
-    return num * a;
-}
-
-fn divide(num: u64, a: u64) u64 {
-    return num / a; // assuming integer divide
-}
-
 fn replace(num: u64, a: u64, b: u64) !u64 {
     var buf: [BUFFSIZE]u8 = undefined;
     const str = try std.fmt.bufPrint(&buf, "{d}", .{num});
@@ -94,8 +86,8 @@ fn parse_buttons(allocator: std.mem.Allocator, text: []const u8) ![]const Button
 fn press_button(num: u64, button: Button) !u64 {
     return switch (button.op) {
         .append => try append(num, button.a),
-        .multiply => multiply(num, button.a),
-        .divide => divide(num, button.a),
+        .multiply => num * button.a,
+        .divide => num / button.a,
         .replace => try replace(num, button.a, button.b),
         .octal => try octal(num),
         .backspace => try backspace(num),
