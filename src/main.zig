@@ -1,10 +1,19 @@
 const std = @import("std");
 
+const timings = @import("timings.zig");
+
 const day1 = @import("day1.zig");
 const day2 = @import("day2.zig");
 const day3 = @import("day3.zig");
 const day4 = @import("day4.zig");
-const timings = @import("timings.zig");
+// const day5 = @import("day5.zig");
+// const day6 = @import("day6.zig");
+// const day7 = @import("day7.zig");
+// const day8 = @import("day8.zig");
+// const day9 = @import("day9.zig");
+// const day10 = @import("day10.zig");
+// const day11 = @import("day11.zig");
+// const day12 = @import("day12.zig");
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
@@ -35,7 +44,7 @@ pub fn main(init: std.process.Init) !void {
     );
     defer arena.free(input);
 
-    const warmup = try allocator.alloc(u8, 64 * 1024); //64k warmup to avoid slowdowns in timings (not cheating i promise fr fr)
+    const warmup = try allocator.alloc(u8, 64 * 1024);
     allocator.free(warmup);
 
     const start = std.Io.Clock.Timestamp.now(init.io, .awake);
@@ -45,6 +54,14 @@ pub fn main(init: std.process.Init) !void {
         2 => day2.solve(input),
         3 => try day3.solve(allocator, input),
         4 => try day4.solve(allocator, input),
+        // 4 => try day5.solve(allocator, input),
+        // 4 => try day6.solve(allocator, input),
+        // 4 => try day7.solve(allocator, input),
+        // 4 => try day8.solve(allocator, input),
+        // 4 => try day9.solve(allocator, input),
+        // 4 => try day10.solve(allocator, input),
+        // 4 => try day11.solve(allocator, input),
+        // 4 => try day12.solve(allocator, input),
         else => return error.DayNotImplemented,
     };
 
@@ -52,6 +69,9 @@ pub fn main(init: std.process.Init) !void {
     const elapsed = start.durationTo(end);
 
     // i ayye eyyed this idk, will check it over later
+    // would like to bechmark average over n runs, would
+    // probably have to switch allocator from arena and
+    // would have to refactor main a bit to run solutions multiple times
     try timings.recordBestTime(
         allocator,
         init.io,
