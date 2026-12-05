@@ -11,6 +11,12 @@ const Operation = enum {
     backspace,
 };
 
+// would it be worth complicating the number to avoid string parsing?
+// should implement non recursive BFS search first see how much faster that is
+// const DisplayNum = [5]u4;
+
+const NumMap = std.AutoHashMap(u64, u0);
+
 const Button = struct {
     op: Operation = .append,
     a: u64 = 0,
@@ -92,7 +98,7 @@ fn parse_buttons(allocator: std.mem.Allocator, text: []const u8) ![]const Button
     return buttons.toOwnedSlice(allocator);
 }
 
-fn recursive_buttons(num: u64, buttons: []const Button, nums_seen: *std.AutoHashMap(u64, u0)) !void {
+fn recursive_buttons(num: u64, buttons: []const Button, nums_seen: *NumMap) !void {
     for (buttons) |button| {
         const new_num: u64 = try button.press(num);
         if (new_num == num or new_num > 9999 or nums_seen.contains(new_num)) {
@@ -105,7 +111,7 @@ fn recursive_buttons(num: u64, buttons: []const Button, nums_seen: *std.AutoHash
 }
 
 pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
-    var nums_seen: std.AutoHashMap(u64, u0) = .init(allocator);
+    var nums_seen: NumMap = .init(allocator);
     defer nums_seen.deinit();
 
     const buttons = try parse_buttons(allocator, input);
