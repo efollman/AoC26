@@ -2,39 +2,6 @@ const std = @import("std");
 
 const BUFFSIZE = 5; //4 digit max +1 for append
 
-fn append(num: u64, a: u64) !u64 {
-    if (num == 0) return a;
-    var buf: [BUFFSIZE]u8 = undefined;
-    const str = try std.fmt.bufPrint(&buf, "{d}{d}", .{ num, a });
-    return try std.fmt.parseInt(u64, str, 10);
-}
-
-fn replace(num: u64, a: u64, b: u64) !u64 {
-    var buf: [BUFFSIZE]u8 = undefined;
-    const str = try std.fmt.bufPrint(&buf, "{d}", .{num});
-    for (str) |*char| {
-        if (char.* - '0' == a) char.* = @as(u8, @intCast(b)) + '0';
-    }
-    return try std.fmt.parseInt(u64, str, 10);
-}
-
-fn octal(num: u64) !u64 {
-    var buf: [BUFFSIZE]u8 = undefined;
-    const str = try std.fmt.bufPrint(&buf, "{o}", .{
-        num,
-    });
-    return try std.fmt.parseInt(u64, str, 10);
-}
-
-fn backspace(num: u64) !u64 {
-    var buf: [BUFFSIZE]u8 = undefined;
-    const str = try std.fmt.bufPrint(&buf, "{d}", .{
-        num,
-    });
-    if (str.len <= 1) return 0;
-    return try std.fmt.parseInt(u64, str[0 .. str.len - 1], 10);
-}
-
 const Operation = enum {
     append,
     multiply,
@@ -48,13 +15,57 @@ const Button = struct {
     op: Operation = .append,
     a: u64 = 0,
     b: u64 = 0,
+
+    fn press(self: Button, num: u64) !u64 {
+        return switch (self.op) {
+            .append => try append(num, self.a),
+            .multiply => num * self.a,
+            .divide => num / self.a,
+            .replace => try replace(num, self.a, self.b),
+            .octal => try octal(num),
+            .backspace => try backspace(num),
+        };
+    }
+
+    fn append(num: u64, a: u64) !u64 {
+        if (num == 0) return a;
+        var buf: [BUFFSIZE]u8 = undefined;
+        const str = try std.fmt.bufPrint(&buf, "{d}{d}", .{ num, a });
+        return try std.fmt.parseInt(u64, str, 10);
+    }
+
+    fn replace(num: u64, a: u64, b: u64) !u64 {
+        var buf: [BUFFSIZE]u8 = undefined;
+        const str = try std.fmt.bufPrint(&buf, "{d}", .{num});
+        for (str) |*char| {
+            if (char.* - '0' == a) char.* = @as(u8, @intCast(b)) + '0';
+        }
+        return try std.fmt.parseInt(u64, str, 10);
+    }
+
+    fn octal(num: u64) !u64 {
+        var buf: [BUFFSIZE]u8 = undefined;
+        const str = try std.fmt.bufPrint(&buf, "{o}", .{
+            num,
+        });
+        return try std.fmt.parseInt(u64, str, 10);
+    }
+
+    fn backspace(num: u64) !u64 {
+        var buf: [BUFFSIZE]u8 = undefined;
+        const str = try std.fmt.bufPrint(&buf, "{d}", .{
+            num,
+        });
+        if (str.len <= 1) return 0;
+        return try std.fmt.parseInt(u64, str[0 .. str.len - 1], 10);
+    }
 };
 
 fn parse_buttons(allocator: std.mem.Allocator, text: []const u8) ![]const Button {
     var buttons: std.ArrayList(Button) = .empty;
     errdefer buttons.deinit(allocator);
 
-    var it = std.mem.tokenizeAny(u8, text, "[] ");
+    var it = std.mem.tokenizeAny(u8, text, "[] "); // very convenient itterator I like it
 
     while (it.next()) |token| {
         var curr_button: Button = .{};
@@ -68,7 +79,7 @@ fn parse_buttons(allocator: std.mem.Allocator, text: []const u8) ![]const Button
         } else if (token[0] == '/') {
             curr_button.op = .divide;
             curr_button.a = token[1] - '0';
-        } else if (std.ascii.isDigit(token[0])) {
+        } else if (token[1] == '-') {
             curr_button.op = .replace;
             curr_button.a = token[0] - '0';
             curr_button.b = token[3] - '0';
@@ -83,46 +94,34 @@ fn parse_buttons(allocator: std.mem.Allocator, text: []const u8) ![]const Button
     return buttons.toOwnedSlice(allocator);
 }
 
-fn press_button(num: u64, button: Button) !u64 {
-    return switch (button.op) {
-        .append => try append(num, button.a),
-        .multiply => num * button.a,
-        .divide => num / button.a,
-        .replace => try replace(num, button.a, button.b),
-        .octal => try octal(num),
-        .backspace => try backspace(num),
-    };
-}
-
-fn recursive_buttons(num: u64, buttons: []const Button, map: *std.AutoHashMap(u64, u0)) !void {
+fn recursive_buttons(num: u64, buttons: []const Button, nums_seen: *std.AutoHashMap(u64, u0)) !void {
     for (buttons) |button| {
-        const new_num: u64 = try press_button(num, button);
-        if (new_num == num or new_num > 9999 or map.contains(new_num)) {
+        const new_num: u64 = try button.press(num);
+        if (new_num == num or new_num > 9999 or nums_seen.contains(new_num)) {
             continue;
         } else {
-            try map.put(new_num, 0);
-            try recursive_buttons(new_num, buttons, map);
+            try nums_seen.put(new_num, 0);
+            try recursive_buttons(new_num, buttons, nums_seen);
         }
     }
 }
 
 pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
-    var numbers: std.AutoHashMap(u64, u0) = .init(allocator);
-    defer numbers.deinit();
+    var nums_seen: std.AutoHashMap(u64, u0) = .init(allocator);
+    defer nums_seen.deinit();
 
     const buttons = try parse_buttons(allocator, input);
     defer allocator.free(buttons);
 
-    try recursive_buttons(0, buttons, &numbers);
+    try recursive_buttons(0, buttons, &nums_seen);
 
-    var sum_of_nums: u64 = 0;
-
-    var it = numbers.iterator();
+    var sum: u64 = 0;
+    var it = nums_seen.iterator();
     while (it.next()) |entry| {
-        sum_of_nums += entry.key_ptr.*;
+        sum += entry.key_ptr.*;
     }
 
-    return sum_of_nums;
+    return sum;
 }
 
 test "day5 Ex" {
