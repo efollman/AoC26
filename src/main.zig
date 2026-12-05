@@ -6,7 +6,7 @@ const day1 = @import("day1.zig");
 const day2 = @import("day2.zig");
 const day3 = @import("day3.zig");
 const day4 = @import("day4.zig");
-// const day5 = @import("day5.zig");
+const day5 = @import("day5.zig");
 // const day6 = @import("day6.zig");
 // const day7 = @import("day7.zig");
 // const day8 = @import("day8.zig");
@@ -54,14 +54,14 @@ pub fn main(init: std.process.Init) !void {
         2 => day2.solve(input),
         3 => try day3.solve(allocator, input),
         4 => try day4.solve(allocator, input),
-        // 4 => try day5.solve(allocator, input),
-        // 4 => try day6.solve(allocator, input),
-        // 4 => try day7.solve(allocator, input),
-        // 4 => try day8.solve(allocator, input),
-        // 4 => try day9.solve(allocator, input),
-        // 4 => try day10.solve(allocator, input),
-        // 4 => try day11.solve(allocator, input),
-        // 4 => try day12.solve(allocator, input),
+        5 => try day5.solve(allocator, input),
+        // 6 => try day6.solve(allocator, input),
+        // 7 => try day7.solve(allocator, input),
+        // 8 => try day8.solve(allocator, input),
+        // 9 => try day9.solve(allocator, input),
+        // 10 => try day10.solve(allocator, input),
+        // 11 => try day11.solve(allocator, input),
+        // 12 => try day12.solve(allocator, input),
         else => return error.DayNotImplemented,
     };
 
@@ -72,12 +72,12 @@ pub fn main(init: std.process.Init) !void {
     // would like to bechmark average over n runs, would
     // probably have to switch allocator from arena and
     // would have to refactor main a bit to run solutions multiple times
-    try timings.recordBestTime(
-        allocator,
-        init.io,
-        @intCast(elapsed.raw.nanoseconds),
-        day,
-    );
+    // try timings.recordBestTime(
+    //     allocator,
+    //     init.io,
+    //     @intCast(elapsed.raw.nanoseconds),
+    //     day,
+    // );
 
     var stdout_buffer: [128]u8 = undefined;
     var stdout_file_writer: std.Io.File.Writer = .init(.stdout(), init.io, &stdout_buffer);
