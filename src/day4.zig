@@ -27,8 +27,7 @@ pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
             'b' => .blue,
             'v' => .violet,
             '?' => .mystery,
-            '\n' => continue,
-            '\r' => continue,
+            '\n', '\r' => continue,
             else => return InputErr.InvalidInput,
         });
     }
