@@ -161,7 +161,7 @@ pub fn solve(allocator: Allocator, input: []const u8) !Point2i32 {
 
     try link_instructions(&instructions,input);
 
-    const shovelptr = instructions.getPtr("SHOVEL") orelse return InputErr.Invalid;
+    const shovelptr = instructions.getPtr("X") orelse return InputErr.Invalid;
 
     const point = try resolve(&instructions,shovelptr);
 
