@@ -2,15 +2,78 @@ const std = @import("std");
 
 const InputErr = error{
     InvalidInput,
-    TooManyNeighbors,
-    TooManyCorners,
+};
+
+const LIGHT_NEIGHBORS_MAX = 4;
+
+pub const Point2i32 = struct {
+    x: i32 = -1,
+    y: i32 = -1,
+
+    const Self = @This();
+
+    pub fn translate(self: *Self, other: Self) void {
+        self.x += other.x;
+        self.y += other.y;
+    }
+
+    pub fn difference(self: *const Self, other: Self) Self {
+        return Self{ .x = self.x - other.x, .y = self.y - other.y };
+    }
+
+    pub fn keepMax(self: *Self, other: Self) void {
+        self.x = @max(self.x, other.x);
+        self.y = @max(self.y, other.y);
+    }
+
+    pub fn swap(self: *Self) void {
+        std.mem.swap(i32, &self.x, &self.y);
+    }
+
+    pub fn flipx(self: *Self, max: Self) void {
+        self.x = max.x - self.x;
+    }
+
+    pub fn flipy(self: *Self, max: Self) void {
+        self.y = max.y - self.y;
+    }
 };
 
 const Light = struct {
-    rx: i32 = -1,
-    ry: i32 = -1,
+    neighbor_ids_array: [LIGHT_NEIGHBORS_MAX]u32 = .{ 0, 0, 0, 0 },
     len: u32 = 0,
-    neighbors: [4]u32 = .{ 0, 0, 0, 0 },
+    coords: Point2i32 = .{},
+
+    const Self = @This();
+
+    pub fn append(self: *Self, id: u32) error{Overflow}!void {
+        if (self.len >= LIGHT_NEIGHBORS_MAX) return error.Overflow;
+        self.neighbor_ids_array[self.len] = id;
+        self.len += 1;
+    }
+
+    pub fn contains(self: *const Self, id: u32) bool {
+        for (self.neighbor_ids()) |n_id| {
+            if (id == n_id) return true;
+        }
+        return false;
+    }
+
+    pub fn neighbor_ids(self: *const Self) []const u32 {
+        return self.neighbor_ids_array[0..self.len];
+    }
+
+    pub fn isCorner(self: *const Self) bool {
+        return (self.len == 2);
+    }
+
+    pub fn isEdge(self: *const Self) bool {
+        return (self.len == 3);
+    }
+
+    pub fn isEdgeorCorner(self: *const Self) bool {
+        return (self.len < 4);
+    }
 };
 
 const Lights = std.AutoHashMap(u32, Light);
@@ -32,14 +95,12 @@ fn parse_lights(allocator: std.mem.Allocator, input: []const u8) !Lights {
         var light: Light = .{};
         while (it.next()) |token| {
             const neighbor = try std.fmt.parseInt(u32, token, 10);
-            if (light.len == 4) return InputErr.TooManyNeighbors;
-            light.neighbors[light.len] = neighbor;
-            light.len += 1;
+            try light.append(neighbor);
         }
 
         try lights.put(id, light);
 
-        for (light.neighbors[0..light.len]) |neighbor_id| {
+        for (light.neighbor_ids()) |neighbor_id| {
             if (!lights.contains(neighbor_id)) try lights.put(neighbor_id, Light{});
         }
     }
@@ -53,152 +114,126 @@ fn link_lights(lights: *Lights) !void {
     while (it.next()) |entry| {
         const id = entry.key_ptr.*;
         const light = entry.value_ptr;
-        outer: for (light.neighbors[0..light.len]) |neighbor_id| {
+        for (light.neighbor_ids()) |neighbor_id| {
             if (!lights.contains(neighbor_id)) try lights.put(neighbor_id, Light{});
 
             var neighbor = lights.getPtr(neighbor_id).?; //line above gaurantees it exists
 
-            for (neighbor.neighbors[0..neighbor.len]) |neighbor_2| {
-                if (neighbor_2 == id) continue :outer;
-            }
+            if (neighbor.contains(id)) continue;
 
-            if (neighbor.len == 4) return InputErr.TooManyNeighbors;
-            neighbor.neighbors[neighbor.len] = id;
-            neighbor.len += 1;
+            try neighbor.append(id);
         }
     }
 }
 
-fn coord_mapper(allocator: std.mem.Allocator, lights: *Lights) ![2]i32 {
-    var corner_id: u32 = 0;
+fn coord_mapper(allocator: std.mem.Allocator, lights: *Lights) !Point2i32 {
+    var corner_light: *Light = undefined;
 
     var it = lights.iterator();
     while (it.next()) |entry| {
-        const id = entry.key_ptr.*;
         const light = entry.value_ptr;
-        if (light.len <= 2) {
-            corner_id = id;
+        if (light.isCorner()) {
+            corner_light = light;
             break;
         }
     }
 
-    var corner_light = lights.getPtr(corner_id).?;
-    corner_light.rx = 0;
-    corner_light.ry = 0;
+    corner_light.coords = .{ .x = 0, .y = 0 };
 
     //gotta pick a direction somehow
-    var corner_neighbor_1 = lights.getPtr(corner_light.neighbors[0]).?;
-    corner_neighbor_1.rx = 1;
-    corner_neighbor_1.ry = 0;
-    var corner_neighbor_2 = lights.getPtr(corner_light.neighbors[1]).?;
-    corner_neighbor_2.rx = 0;
-    corner_neighbor_2.ry = 1;
+    var corner_neighbor_1 = lights.getPtr(corner_light.neighbor_ids()[0]).?;
+    corner_neighbor_1.coords = .{ .x = 1, .y = 0 };
+    var corner_neighbor_2 = lights.getPtr(corner_light.neighbor_ids()[1]).?;
+    corner_neighbor_2.coords = .{ .x = 0, .y = 1 };
 
     var light_queue: std.Deque(u32) = .empty;
     defer light_queue.deinit(allocator);
-    try light_queue.pushBackSlice(allocator, corner_light.neighbors[0..2]);
+    try light_queue.pushBackSlice(allocator, corner_light.neighbor_ids());
 
-    var global_max_x: i32 = 0;
-    var global_max_y: i32 = 0;
+    var global_max: Point2i32 = .{ .x = 0, .y = 0 };
 
-    while (light_queue.len > 0) {
-        const light_id = light_queue.popFront().?;
+    while (light_queue.popFront()) |light_id| {
         const light = lights.getPtr(light_id).?;
-
-        for (light.neighbors[0..light.len]) |neighbor_id| {
+        for (light.neighbor_ids()) |neighbor_id| {
             var neighbor = lights.getPtr(neighbor_id).?;
-            if (neighbor.rx == -1 and neighbor.ry == -1) {
+            if (std.meta.eql(neighbor.coords, Point2i32{ .x = -1, .y = -1 })) {
                 try light_queue.pushBack(allocator, neighbor_id);
-                var max_x: i32 = 0;
-                var max_y: i32 = 0;
-                for (neighbor.neighbors[0..neighbor.len]) |nn_id| {
+
+                var max: Point2i32 = .{ .x = 0, .y = 0 };
+
+                for (neighbor.neighbor_ids()) |nn_id| {
                     const nn = lights.getPtr(nn_id).?;
-                    max_x = @max(max_x, nn.rx);
-                    max_y = @max(max_y, nn.ry);
-                }
-                if (neighbor.len < 4) {
-                    if (max_x == 0) max_y += 1;
-                    if (max_y == 0) max_x += 1;
+                    max.keepMax(nn.coords);
                 }
 
-                neighbor.rx = max_x;
-                neighbor.ry = max_y;
+                if (neighbor.isEdgeorCorner()) {
+                    if (max.x == 0) max.y += 1;
+                    if (max.y == 0) max.x += 1;
+                }
 
-                global_max_x = @max(global_max_x, max_x);
-                global_max_y = @max(global_max_y, max_y);
+                neighbor.coords = max;
+
+                global_max.keepMax(max);
             }
         }
     }
 
-    return .{ global_max_x, global_max_y };
+    return global_max;
 }
 
-// technically we would need p2 if things lined up the right way but i dont wanna
-pub fn solve(allocator: std.mem.Allocator, input: []const u8, p1: [2]i32, p2: [2]i32, target: u32) ![2]i32 {
+// technically we would need p3 if things lined up the right way but i dont wanna
+pub fn solve(allocator: std.mem.Allocator, input: []const u8, p1: Point2i32, p2: Point2i32, target: u32) !Point2i32 {
     var lights: Lights = try parse_lights(allocator, input);
     defer lights.deinit();
 
     try link_lights(&lights);
 
     const maxes = try coord_mapper(allocator, &lights);
-    const maxx = maxes[0];
-    const maxy = maxes[1];
 
-    const light1 = lights.getPtr(1).?;
-    const light2 = lights.getPtr(2).?;
+    var light1p = lights.getPtr(1).?.*.coords;
+    var light2p = lights.getPtr(2).?.*.coords;
 
-    var light1x = light1.rx;
-    var light1y = light1.ry;
-    var light2x = light2.rx;
-    var light2y = light2.ry;
+    var diff: Point2i32 = light1p.difference(light2p);
 
-    var diffx: i32 = light1x - light2x;
-    var diffy: i32 = light1y - light2y;
-
-    const indiffx: i32 = p1[0] - p2[0];
-    const indiffy: i32 = p1[1] - p2[1];
+    const indiff: Point2i32 = p1.difference(p2);
 
     var swapxy = false;
-    if (@abs(diffx) == @abs(indiffx)) {
-        std.debug.assert(@abs(diffy) == @abs(indiffy));
+    if (@abs(diff.x) == @abs(indiff.x)) {
+        std.debug.assert(@abs(diff.y) == @abs(indiff.y));
     } else {
         swapxy = true;
-        std.mem.swap(i32, &diffx, &diffy);
-        std.mem.swap(i32, &light1x, &light1y);
-        std.mem.swap(i32, &light2x, &light2y);
-        std.debug.assert(@abs(diffx) == @abs(indiffx));
-        std.debug.assert(@abs(diffy) == @abs(indiffy));
+        diff.swap();
+        light1p.swap();
+        light2p.swap();
+        std.debug.assert(@abs(diff.x) == @abs(indiff.x));
+        std.debug.assert(@abs(diff.y) == @abs(indiff.y));
     }
 
     var flipx = false;
     var flipy = false;
 
-    if (diffx + indiffx == 0) flipx = true;
-    if (diffy + indiffy == 0) flipy = true;
+    if (diff.x + indiff.x == 0) flipx = true;
+    if (diff.y + indiff.y == 0) flipy = true;
 
-    if (flipx) light1x = maxx - light1x;
-    if (flipy) light1y = maxy - light1y;
+    if (flipx) light1p.flipx(maxes);
+    if (flipy) light1p.flipy(maxes);
 
-    const translatex = p1[0] - light1x;
-    const translatey = p1[1] - light1y;
+    const translate_ammount: Point2i32 = p1.difference(light1p);
 
-    const goal = lights.getPtr(target).?;
-    var goalx = goal.rx;
-    var goaly = goal.ry;
+    var goal = lights.getPtr(target).?.*.coords;
 
-    if (swapxy) std.mem.swap(i32, &goalx, &goaly);
+    if (swapxy) goal.swap();
 
-    if (flipx) goalx = maxx - goalx;
-    if (flipy) goaly = maxy - goaly;
+    if (flipx) goal.flipx(maxes);
+    if (flipy) goal.flipy(maxes);
 
-    goalx += translatex;
-    goaly += translatey;
+    goal.translate(translate_ammount);
 
-    return .{ goalx, goaly };
+    return goal;
 }
 
 test "day6 Ex" {
-    try test_day_string(.{ 12, 22 },
+    try test_day_string(.{ .x = 12, .y = 22 },
         \\7-8
         \\6-9,8
         \\1-4,6
@@ -206,19 +241,19 @@ test "day6 Ex" {
         \\9-2,4
         \\3-1
         \\8-3
-    , .{ 11, 20 }, .{ 10, 22 }, 7);
+    , .{ .x = 11, .y = 20 }, .{ .x = 10, .y = 22 }, 7);
 }
 
 test "day6 real" {
-    try test_day_path(.{ 43, 36 }, "Input/day6.txt", .{ 47, 30 }, .{ 29, 59 }, 2026);
+    try test_day_path(.{ .x = 43, .y = 36 }, "Input/day6.txt", .{ .x = 47, .y = 30 }, .{ .x = 29, .y = 59 }, 2026);
 }
 
-fn test_day_string(expected: [2]i32, text: []const u8, p1: [2]i32, p2: [2]i32, target: u32) !void {
+fn test_day_string(expected: Point2i32, text: []const u8, p1: Point2i32, p2: Point2i32, target: u32) !void {
     const result = try solve(std.testing.allocator, text, p1, p2, target);
     try std.testing.expectEqual(expected, result);
 }
 
-fn test_day_path(expected: [2]i32, path: []const u8, p1: [2]i32, p2: [2]i32, target: u32) !void {
+fn test_day_path(expected: Point2i32, path: []const u8, p1: Point2i32, p2: Point2i32, target: u32) !void {
     const allocator = std.testing.allocator;
     const input = try std.Io.Dir.cwd().readFileAlloc(
         std.testing.io,

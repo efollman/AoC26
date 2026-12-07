@@ -16,8 +16,8 @@ const day6 = @import("day6.zig");
 // const day12 = @import("day12.zig");
 
 const Answer = union(enum) {
-    single: u64,
-    pair: [2]i32,
+    normal: u64,
+    day6: day6.Point2i32,
 };
 
 pub fn main(init: std.process.Init) !void {
@@ -55,12 +55,12 @@ pub fn main(init: std.process.Init) !void {
     const start = std.Io.Clock.Timestamp.now(init.io, .awake);
 
     const answer: Answer = switch (day) {
-        1 => .{ .single = try day1.solve(allocator, input) },
-        2 => .{ .single = day2.solve(input) },
-        3 => .{ .single = try day3.solve(allocator, input) },
-        4 => .{ .single = try day4.solve(allocator, input) },
-        5 => .{ .single = try day5.solve(allocator, input) },
-        6 => .{ .pair = try day6.solve(allocator, input, .{ 47, 30 }, .{ 29, 59 }, 2026) },
+        1 => .{ .normal = try day1.solve(allocator, input) },
+        2 => .{ .normal = day2.solve(input) },
+        3 => .{ .normal = try day3.solve(allocator, input) },
+        4 => .{ .normal = try day4.solve(allocator, input) },
+        5 => .{ .normal = try day5.solve(allocator, input) },
+        6 => .{ .day6 = try day6.solve(allocator, input, .{ .x = 47, .y = 30 }, .{ .x = 29, .y = 59 }, 2026) },
         else => return error.DayNotImplemented,
     };
 
@@ -88,13 +88,13 @@ pub fn main(init: std.process.Init) !void {
     });
 
     switch (answer) {
-        .single => |value| {
+        .normal => |value| {
             try stdout_writer.print("Day {d}: {d}\n", .{ day, value });
         },
-        .pair => |values| {
+        .day6 => |point| {
             try stdout_writer.print(
                 "Day {d}: {d},{d}",
-                .{ day, values[0], values[1] },
+                .{ day, point.x, point.y },
             );
         },
     }
