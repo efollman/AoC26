@@ -7,13 +7,18 @@ const day2 = @import("day2.zig");
 const day3 = @import("day3.zig");
 const day4 = @import("day4.zig");
 const day5 = @import("day5.zig");
-// const day6 = @import("day6.zig");
+const day6 = @import("day6.zig");
 // const day7 = @import("day7.zig");
 // const day8 = @import("day8.zig");
 // const day9 = @import("day9.zig");
 // const day10 = @import("day10.zig");
 // const day11 = @import("day11.zig");
 // const day12 = @import("day12.zig");
+
+const Answer = union(enum) {
+    single: u64,
+    pair: [2]i32,
+};
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
@@ -49,19 +54,13 @@ pub fn main(init: std.process.Init) !void {
 
     const start = std.Io.Clock.Timestamp.now(init.io, .awake);
 
-    const answer = switch (day) {
-        1 => try day1.solve(allocator, input),
-        2 => day2.solve(input),
-        3 => try day3.solve(allocator, input),
-        4 => try day4.solve(allocator, input),
-        5 => try day5.solve(allocator, input),
-        // 6 => try day6.solve(allocator, input),
-        // 7 => try day7.solve(allocator, input),
-        // 8 => try day8.solve(allocator, input),
-        // 9 => try day9.solve(allocator, input),
-        // 10 => try day10.solve(allocator, input),
-        // 11 => try day11.solve(allocator, input),
-        // 12 => try day12.solve(allocator, input),
+    const answer: Answer = switch (day) {
+        1 => .{ .single = try day1.solve(allocator, input) },
+        2 => .{ .single = day2.solve(input) },
+        3 => .{ .single = try day3.solve(allocator, input) },
+        4 => .{ .single = try day4.solve(allocator, input) },
+        5 => .{ .single = try day5.solve(allocator, input) },
+        6 => .{ .pair = try day6.solve(allocator, input, .{ 47, 30 }, .{ 29, 59 }, 2026) },
         else => return error.DayNotImplemented,
     };
 
@@ -88,6 +87,16 @@ pub fn main(init: std.process.Init) !void {
         @as(f64, @floatFromInt(elapsed.raw.nanoseconds)) / @as(f64, @floatFromInt(std.time.ns_per_ms)),
     });
 
-    try stdout_writer.print("Day {d}: {d}\n", .{ day, answer });
+    switch (answer) {
+        .single => |value| {
+            try stdout_writer.print("Day {d}: {d}\n", .{ day, value });
+        },
+        .pair => |values| {
+            try stdout_writer.print(
+                "Day {d}: {d},{d}",
+                .{ day, values[0], values[1] },
+            );
+        },
+    }
     try stdout_writer.flush();
 }
