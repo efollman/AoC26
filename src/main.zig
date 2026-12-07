@@ -71,12 +71,12 @@ pub fn main(init: std.process.Init) !void {
     // would like to bechmark average over n runs, would
     // probably have to switch allocator from arena and
     // would have to refactor main a bit to run solutions multiple times
-    // try timings.recordBestTime(
-    //     allocator,
-    //     init.io,
-    //     @intCast(elapsed.raw.nanoseconds),
-    //     day,
-    // );
+    try timings.recordBestTime(
+        allocator,
+        init.io,
+        @intCast(elapsed.raw.nanoseconds),
+        day,
+    );
 
     var stdout_buffer: [128]u8 = undefined;
     var stdout_file_writer: std.Io.File.Writer = .init(.stdout(), init.io, &stdout_buffer);
