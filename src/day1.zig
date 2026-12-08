@@ -8,6 +8,8 @@ pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
     while (lines.next()) |raw_line| {
         const line = std.mem.trimEnd(u8, raw_line, "\r"); // Strip trailing '\r' if handling Windows (CRLF) line endings
 
+        if (line.len == 0) continue;
+
         const num = try std.fmt.parseInt(u64, line, 10);
 
         if (counts.getPtr(num)) |count_ptr| {

@@ -85,6 +85,7 @@ fn parse_lights(allocator: std.mem.Allocator, input: []const u8) !Lights {
     var lines = std.mem.splitScalar(u8, input, '\n');
     while (lines.next()) |raw_line| {
         const line = std.mem.trimEnd(u8, raw_line, "\r"); // Strip trailing '\r' if handling Windows (CRLF) line endings
+        if (line.len == 0) continue;
 
         var it = std.mem.tokenizeAny(u8, line, "-,"); // very convenient itterator I like it
 

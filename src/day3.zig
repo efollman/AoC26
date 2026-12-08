@@ -23,7 +23,8 @@ pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
     var line_n: usize = 0;
     while (lines.next()) |raw_line| : (line_n += 1) {
         const line = std.mem.trimEnd(u8, raw_line, "\r"); // Strip trailing '\r' if handling Windows (CRLF) line endings
-        
+        if (line.len == 0) continue;
+
         try list_of_lines.append(allocator, line);
         for (line, 0..) |c, j| {
             if (c == '#') {

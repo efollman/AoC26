@@ -8,8 +8,8 @@ const day3 = @import("day3.zig");
 const day4 = @import("day4.zig");
 const day5 = @import("day5.zig");
 const day6 = @import("day6.zig");
-const day7 = @import("day7.zig");
-// const day8 = @import("day8.zig");
+// const day7 = @import("day7.zig");
+const day8 = @import("day8.zig");
 // const day9 = @import("day9.zig");
 // const day10 = @import("day10.zig");
 // const day11 = @import("day11.zig");
@@ -17,8 +17,16 @@ const day7 = @import("day7.zig");
 
 const Answer = union(enum) {
     normal: u64,
+    string: []const u8,
     day6: day6.Point2i32,
-    day7: day7.Point2i32,
+    // day7: day7.Point2i32,
+
+    pub fn deinit(self: Answer, allocator: std.mem.Allocator) void {
+        switch (self) {
+            .string => |s| allocator.free(s),
+            else => {},
+        }
+    }
 };
 
 pub fn main(init: std.process.Init) !void {
@@ -62,9 +70,11 @@ pub fn main(init: std.process.Init) !void {
         4 => .{ .normal = try day4.solve(allocator, input) },
         5 => .{ .normal = try day5.solve(allocator, input) },
         6 => .{ .day6 = try day6.solve(allocator, input, .{ .x = 47, .y = 30 }, .{ .x = 29, .y = 59 }, 2026) },
-        7 => .{ .day7 = try day7.solve(allocator,input)},
+        // 7 => .{ .day7 = try day7.solve(allocator, input) },
+        8 => .{ .string = try day8.solve(allocator, input) },
         else => return error.DayNotImplemented,
     };
+    defer answer.deinit(allocator);
 
     const end = std.Io.Clock.Timestamp.now(init.io, .awake);
     const elapsed = start.durationTo(end);
@@ -73,12 +83,12 @@ pub fn main(init: std.process.Init) !void {
     // would like to bechmark average over n runs, would
     // probably have to switch allocator from arena and
     // would have to refactor main a bit to run solutions multiple times
-    try timings.recordBestTime(
-        allocator,
-        init.io,
-        @intCast(elapsed.raw.nanoseconds),
-        day,
-    );
+    // try timings.recordBestTime(
+    //     allocator,
+    //     init.io,
+    //     @intCast(elapsed.raw.nanoseconds),
+    //     day,
+    // );
 
     var stdout_buffer: [128]u8 = undefined;
     var stdout_file_writer: std.Io.File.Writer = .init(.stdout(), init.io, &stdout_buffer);
@@ -99,10 +109,16 @@ pub fn main(init: std.process.Init) !void {
                 .{ day, point.x, point.y },
             );
         },
-        .day7 => |point| {
+        // .day7 => |point| {
+        //     try stdout_writer.print(
+        //         "Day {d}: {d},{d}",
+        //         .{ day, point.x, point.y },
+        //     );
+        // },
+        .string => |str| {
             try stdout_writer.print(
-                "Day {d}: {d},{d}",
-                .{ day, point.x, point.y },
+                "Day {d}: {s}",
+                .{ day, str },
             );
         },
     }

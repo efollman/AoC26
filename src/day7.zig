@@ -63,6 +63,7 @@ const Between = struct {
 
     const Self = @This();
     pub fn resolve(self: Self) bool {
+        _ = self;
         //check how many points available solve if can
         // return true if can be solved or was already
         // add same for Translate, will need point funcs from before
@@ -74,97 +75,98 @@ const Translate = struct {
     from: *MapPoint,
 };
 
-fn parse_instructions(allocator: Allocator, input: []const u8) !InstMap {
-    var instructions: InstMap = .init(allocator);
-    errdefer instructions.deinit();
-
-    // complicated state machine parsing but if avoids allocation which is nice
-    var lines = std.mem.splitScalar(u8, input, '\n');
-    while (lines.next()) |raw_line| {
-        const line = std.mem.trimEnd(u8, raw_line, "\r"); // Strip trailing '\r' if handling Windows (CRLF) line endings
-        var it = std.mem.tokenizeAny(u8, line, " ");
-
-        var tokeni: usize = 0;
-
-        var curr_instruction: *Instruction = undefined;
-
-        while (it.next()) |token| : (tokeni += 1) {
-            if (tokeni == 0) {
-                if (!instructions.contains(token)) {
-                    const instruction = try allocator.create(Instruction);
-                    instruction.* = .{};
-                    try instructions.put(token, instruction);
-                }
-                curr_instruction = instructions.get(token).?;
-                curr_instruction.type = .unknown;
-            }
-
-            if (tokeni == 2) {
-                if (std.mem.eql(u8, token, "at")) {
-                    curr_instruction.type = .point;
-                } else if (std.mem.eql(u8, token, "between")) {
-                    curr_instruction.type = .between;
-                } else {
-                    curr_instruction.type = .translate;
-                }
-            }
-
-            if (tokeni >= 2) {
-                switch (curr_instruction.type) {
-                    .point => if (tokeni == 3) {
-                        curr_instruction.coords = try parse_coords(token);
-                    },
-                    .translate => {
-                        if (tokeni == 2) curr_instruction.offset = try parse_coords(token);
-                        if (tokeni == 4) {
-                            if (!instructions.contains(token)) {
-                                const instruction = try allocator.create(Instruction);
-                                instruction.* = .{};
-                                try instructions.put(token, instruction);
-                            }
-                            var refA = instructions.get(token).?;
-                            refA.caller = curr_instruction;
-                            curr_instruction.refA = refA;
-                        }
-                    },
-                    .between => {
-                        if (tokeni == 3) {
-                            if (!instructions.contains(token)) {
-                                const instruction = try allocator.create(Instruction);
-                                instruction.* = .{};
-                                try instructions.put(token, instruction);
-                            }
-                            var refA = instructions.get(token).?;
-                            refA.caller = curr_instruction;
-                            curr_instruction.refA = refA;
-                        }
-                        if (tokeni == 5) {
-                            if (!instructions.contains(token)) {
-                                const instruction = try allocator.create(Instruction);
-                                instruction.* = .{};
-                                try instructions.put(token, instruction);
-                            }
-                            var refB = instructions.get(token).?;
-                            refB.caller = curr_instruction;
-                            curr_instruction.refB = refB;
-                        }
-                    },
-                    .unknown => unreachable,
-                }
-            }
-        }
-
-        if (tokeni == 0) continue;
-
-        switch (curr_instruction.type) {
-            .point => if (tokeni != 4) return InputErr.Invalid,
-            .translate => if (tokeni != 5) return InputErr.Invalid,
-            .between => if (tokeni != 6) return InputErr.Invalid,
-            .unknown => unreachable,
-        }
-    }
-    return instructions;
-}
+// fn parse_instructions(allocator: Allocator, input: []const u8) !InstMap {
+//     var instructions: InstMap = .init(allocator);
+//     errdefer instructions.deinit();
+//
+//     // complicated state machine parsing but if avoids allocation which is nice
+//     var lines = std.mem.splitScalar(u8, input, '\n');
+//     while (lines.next()) |raw_line| {
+//         const line = std.mem.trimEnd(u8, raw_line, "\r"); // Strip trailing '\r' if handling Windows (CRLF) line endings
+//         var it = std.mem.tokenizeAny(u8, line, " ");
+// if (line.len == 0) continue;
+//
+//         var tokeni: usize = 0;
+//
+//         var curr_instruction: *Instruction = undefined;
+//
+//         while (it.next()) |token| : (tokeni += 1) {
+//             if (tokeni == 0) {
+//                 if (!instructions.contains(token)) {
+//                     const instruction = try allocator.create(Instruction);
+//                     instruction.* = .{};
+//                     try instructions.put(token, instruction);
+//                 }
+//                 curr_instruction = instructions.get(token).?;
+//                 curr_instruction.type = .unknown;
+//             }
+//
+//             if (tokeni == 2) {
+//                 if (std.mem.eql(u8, token, "at")) {
+//                     curr_instruction.type = .point;
+//                 } else if (std.mem.eql(u8, token, "between")) {
+//                     curr_instruction.type = .between;
+//                 } else {
+//                     curr_instruction.type = .translate;
+//                 }
+//             }
+//
+//             if (tokeni >= 2) {
+//                 switch (curr_instruction.type) {
+//                     .point => if (tokeni == 3) {
+//                         curr_instruction.coords = try parse_coords(token);
+//                     },
+//                     .translate => {
+//                         if (tokeni == 2) curr_instruction.offset = try parse_coords(token);
+//                         if (tokeni == 4) {
+//                             if (!instructions.contains(token)) {
+//                                 const instruction = try allocator.create(Instruction);
+//                                 instruction.* = .{};
+//                                 try instructions.put(token, instruction);
+//                             }
+//                             var refA = instructions.get(token).?;
+//                             refA.caller = curr_instruction;
+//                             curr_instruction.refA = refA;
+//                         }
+//                     },
+//                     .between => {
+//                         if (tokeni == 3) {
+//                             if (!instructions.contains(token)) {
+//                                 const instruction = try allocator.create(Instruction);
+//                                 instruction.* = .{};
+//                                 try instructions.put(token, instruction);
+//                             }
+//                             var refA = instructions.get(token).?;
+//                             refA.caller = curr_instruction;
+//                             curr_instruction.refA = refA;
+//                         }
+//                         if (tokeni == 5) {
+//                             if (!instructions.contains(token)) {
+//                                 const instruction = try allocator.create(Instruction);
+//                                 instruction.* = .{};
+//                                 try instructions.put(token, instruction);
+//                             }
+//                             var refB = instructions.get(token).?;
+//                             refB.caller = curr_instruction;
+//                             curr_instruction.refB = refB;
+//                         }
+//                     },
+//                     .unknown => unreachable,
+//                 }
+//             }
+//         }
+//
+//         if (tokeni == 0) continue;
+//
+//         switch (curr_instruction.type) {
+//             .point => if (tokeni != 4) return InputErr.Invalid,
+//             .translate => if (tokeni != 5) return InputErr.Invalid,
+//             .between => if (tokeni != 6) return InputErr.Invalid,
+//             .unknown => unreachable,
+//         }
+//     }
+//     return instructions;
+// }
 
 fn parse_coords(input: []const u8) !Point2i32 {
     var it = std.mem.tokenizeAny(u8, input, ",");
@@ -181,53 +183,55 @@ fn parse_coords(input: []const u8) !Point2i32 {
     return .{ .x = x, .y = y };
 }
 
-fn resolve(instruction: *Instruction) !Point2i32 {
-    instruction.visited = true;
-
-    std.debug.print("{any}\n", .{instruction.type});
-
-    switch (instruction.type) {
-        .point => {},
-        .unknown => instruction.coords = try resolve(instruction.caller.?),
-        .translate => {
-            if (instruction.refA.?.visited == true) {
-                const p = try resolve(instruction.caller.?);
-                instruction.coords = p.translateBack(instruction.offset.?);
-            } else if (instruction.caller.?.visited == true) {
-                const p = try resolve(instruction.refA.?);
-                instruction.coords = p.translate(instruction.offset.?);
-            }
-        },
-        .between => {
-            if (instruction.refA.?.visited == true) {
-                const p1 = try resolve(instruction.caller.?);
-                const p2 = try resolve(instruction.refB.?);
-                instruction.coords = p1.betweenMidOut(p2);
-            } else if (instruction.refB.?.visited == true) {
-                const p1 = try resolve(instruction.caller.?);
-                const p2 = try resolve(instruction.refA.?);
-                instruction.coords = p1.betweenMidOut(p2);
-            } else if (instruction.caller.?.visited == true) {
-                const p1 = try resolve(instruction.refA.?);
-                const p2 = try resolve(instruction.refB.?);
-                instruction.coords = p1.between(p2);
-            }
-        },
-    }
-
-    if (instruction.coords == null) std.debug.print("is it circular, please dont be fucking circular", .{});
-    return instruction.coords.?;
-}
+// fn resolve(instruction: *Instruction) !Point2i32 {
+//     instruction.visited = true;
+//
+//     std.debug.print("{any}\n", .{instruction.type});
+//
+//     switch (instruction.type) {
+//         .point => {},
+//         .unknown => instruction.coords = try resolve(instruction.caller.?),
+//         .translate => {
+//             if (instruction.refA.?.visited == true) {
+//                 const p = try resolve(instruction.caller.?);
+//                 instruction.coords = p.translateBack(instruction.offset.?);
+//             } else if (instruction.caller.?.visited == true) {
+//                 const p = try resolve(instruction.refA.?);
+//                 instruction.coords = p.translate(instruction.offset.?);
+//             }
+//         },
+//         .between => {
+//             if (instruction.refA.?.visited == true) {
+//                 const p1 = try resolve(instruction.caller.?);
+//                 const p2 = try resolve(instruction.refB.?);
+//                 instruction.coords = p1.betweenMidOut(p2);
+//             } else if (instruction.refB.?.visited == true) {
+//                 const p1 = try resolve(instruction.caller.?);
+//                 const p2 = try resolve(instruction.refA.?);
+//                 instruction.coords = p1.betweenMidOut(p2);
+//             } else if (instruction.caller.?.visited == true) {
+//                 const p1 = try resolve(instruction.refA.?);
+//                 const p2 = try resolve(instruction.refB.?);
+//                 instruction.coords = p1.between(p2);
+//             }
+//         },
+//     }
+//
+//     if (instruction.coords == null) std.debug.print("is it circular, please dont be fucking circular", .{});
+//     return instruction.coords.?;
+// }
 
 pub fn solve(allocator: Allocator, input: []const u8) !Point2i32 {
-    var instructions = try parse_instructions(allocator, input);
-    defer {
-        var it = instructions.valueIterator();
-        while (it.next()) |instruction| {
-            allocator.destroy(instruction.*);
-        }
-        instructions.deinit();
-    }
+    _ = allocator;
+    _ = input;
+    // var instructions = try parse_instructions(allocator, input);
+    // defer {
+    //     var it = instructions.valueIterator();
+    //     while (it.next()) |instruction| {
+    //         allocator.destroy(instruction.*);
+    //     }
+    //     instructions.deinit();
+    // }
 
     //     var it = instructions.iterator();
     //     while (it.next()) |entry| {
@@ -237,11 +241,11 @@ pub fn solve(allocator: Allocator, input: []const u8) !Point2i32 {
     //         if (value.type == .unknown) std.debug.print("{s}\n", .{key.*});
     //     }
 
-    const shovelptr = instructions.get("X") orelse return InputErr.Invalid;
-
-    const point = try resolve(shovelptr);
-
-    std.debug.print("{d},{d}", .{ point.x, point.y });
+    //     const shovelptr = instructions.get("X") orelse return InputErr.Invalid;
+    //
+    //     const point = try resolve(shovelptr);
+    //
+    //     std.debug.print("{d},{d}", .{ point.x, point.y });
 
     return .{ .x = 0, .y = 0 };
 }
