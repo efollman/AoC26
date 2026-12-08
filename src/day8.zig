@@ -1,4 +1,7 @@
 //part1 only need to figure out an algorithm to determine string (pattern based) num is now way to long to resonably step through or hold in mem;
+// some triangle number bullsht need to figure out which step and index this position came from
+// recursively work back to original string for each letter to build password
+// not sure if 0 index or 1 index will be easier to reason with
 
 const std = @import("std");
 
