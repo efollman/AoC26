@@ -1,3 +1,5 @@
+//part1 only need to figure out an algorithm to determine string (pattern based) num is now way to long to resonably step through or hold in mem;
+
 const std = @import("std");
 
 const Allocator = std.mem.Allocator;
