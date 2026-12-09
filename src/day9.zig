@@ -6,13 +6,13 @@ const Allocator = std.mem.Allocator;
 
 const InputErr = error{Invalid};
 
-const Trace = packed struct {
-    trace: bool = false,
-    connects_right: bool = false,
-    connects_left: bool = false,
-    connects_up: bool = false,
-    connects_down: bool = false,
-};
+// const TraceProps = struct {
+//     trace: bool = false,
+//     connects_right: bool = false,
+//     connects_left: bool = false,
+//     connects_up: bool = false,
+//     connects_down: bool = false,
+// };
 
 const Point2i32 = struct {
     x: i32 = -1,
@@ -26,12 +26,12 @@ const ConnectType = enum {
 };
 
 fn parse_input(allocator: Allocator, input: []const u8) ![][]u8 {
-    var traceMat: std.ArrayList([]u8) = .empty;
+    var charMat: std.ArrayList([]u8) = .empty;
     errdefer {
-        for (traceMat.items) |item| {
+        for (charMat.items) |item| {
             allocator.free(item);
         }
-        traceMat.deinit(allocator);
+        charMat.deinit(allocator);
     }
 
     var x_size = 0;
@@ -44,58 +44,84 @@ fn parse_input(allocator: Allocator, input: []const u8) ![][]u8 {
             x_size = line.len;
         } else if (line.len != x_size) return InputErr.Invalid;
 
-        var trace_line: std.ArrayList(Trace) = .empty;
-        defer trace_line.deinit(allocator);
-
-        // try traceMat.append(allocator, try allocator.dupe(u8, line));
+        try charMat.append(allocator, try allocator.dupe(u8, line));
     }
-    return try traceMat.toOwnedSlice(allocator);
+    return try charMat.toOwnedSlice(allocator);
 }
 
-fn trace_props(char: u8) !Trace {
-    if (char == '#') {
-        try trace_line.append(allocator, .{});
-    } else if (char == '.') {
-        try trace_line.append(allocator, .{ .trace = false, .connects_right = true, .connects_left = true, .connects_down = true, .connects_up = true });
-    } else if (char == '|') {
-        try trace_line.append(allocator, .{ .trace = true, .connects_up = true, .connects_down = true });
-    } else if (char == '-') {
-        try trace_line.append(allocator, .{ .trace = true, .connects_left = true, .connects_right = true });
-    } else if (char == 'F') {
-        try trace_line.append(allocator, .{ .trace = true, .connects_down = true, .connects_right = true });
-    } else if (char == '7') {
-        try trace_line.append(allocator, .{ .trace = true, .connects_left = true, .connects_down = true });
-    } else if (char == 'L') {
-        try trace_line.append(allocator, .{ .trace = true, .connects_up = true, .connects_right = true });
-    } else if (char == 'J') {
-        try trace_line.append(allocator, .{ .trace = true, .connects_left = true, .connects_up = true });
-    } else return InputErr.Invalid;
+// fn trace_props(char: u8) !TraceProps {
+//     if (char == '#') {
+//         try trace_line.append(allocator, .{});
+//     } else if (char == '.') {
+//         try trace_line.append(allocator, .{ .trace = false, .connects_right = true, .connects_left = true, .connects_down = true, .connects_up = true });
+//     } else if (char == '|') {
+//         try trace_line.append(allocator, .{ .trace = true, .connects_up = true, .connects_down = true });
+//     } else if (char == '-') {
+//         try trace_line.append(allocator, .{ .trace = true, .connects_left = true, .connects_right = true });
+//     } else if (char == 'F') {
+//         try trace_line.append(allocator, .{ .trace = true, .connects_down = true, .connects_right = true });
+//     } else if (char == '7') {
+//         try trace_line.append(allocator, .{ .trace = true, .connects_left = true, .connects_down = true });
+//     } else if (char == 'L') {
+//         try trace_line.append(allocator, .{ .trace = true, .connects_up = true, .connects_right = true });
+//     } else if (char == 'J') {
+//         try trace_line.append(allocator, .{ .trace = true, .connects_left = true, .connects_up = true });
+//     } else return InputErr.Invalid;
+// }
+//
+fn deduce_traces(charMat: [][]u8) !void {}
+
+fn deduce_current_trace(charMat: [][]u8, pos: Point2i32) u8 {
+    const x_size = charMat[0].len;
+    const y_size = charMat.len;
+
+    var connect_ltrb: [4]ConnectType = @splat(.obstructed);
+
+    // left
+    if (pos.x > 0) {
+        const left = charMat[pos.y][pos.x - 1];
+        if (left == '.') {
+            connect_ltrb[0] = .possible;
+        } else if (left == 'F' or left == 'L' or left == '-') {
+            connect_ltrb[0] = .trace;
+        }
+    }
+    // right
+    if (pos.x < x_size) {
+        const right = charMat[pos.y][pos.x + 1];
+        if (right == '.') {
+            connect_ltrb[2] = .possible;
+        } else if (right == 'J' or right == '7' or right == '-') {
+            connect_ltrb[2] = .trace;
+        }
+    }
+    // top
+    if (pos.y > 0) {
+        const top = charMat[pos.y - 1][pos.x];
+        if (top == '.') {
+            connect_ltrb[0] = .possible;
+        } else if (top == '7' or top == 'F' or top == '|') {
+            connect_ltrb[0] = .trace;
+        }
+    }
+    // bottom
+    if (pos.y < y_size) {
+        const bottom = charMat[pos.y + 1][pos.x];
+        if (bottom == '.') {
+            connect_ltrb[2] = .possible;
+        } else if (bottom == 'L' or bottom == 'J' or bottom == '|') {
+            connect_ltrb[2] = .trace;
+        }
+    }
+
+    //return char based on connect_ltrb
 }
-//
-// fn deduce_traces(traceMat: [][]u8) !void {}
-//
-// fn deduce_current_trace(traceMat: [][]u8, pos: Point2i32) u8 {
-//     const x_size = traceMat[0].len;
-//     const y_size = traceMat.len;
-//
-//     var connect_ltrb: [4]ConnectType = @splat(.obstructed);
-//
-//     // left
-//     if (pos.x > 0) {
-//         const left = char[pos.y][pos.x-1];
-//         if (left == '.') {
-//             connect_ltrb[0] = .possible;
-//         } else if (left == 'F' or left == 'L' or left == '-'){}
-//
-//
-//     }
-// }
-//
-// pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
-//     var traceMat = try parse_input(allocator, input);
-//
-//     return 0;
-// }
+
+pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
+    var charMat = try parse_input(allocator, input);
+
+    return 0;
+}
 
 test "day9 Ex" {
     try test_day_string(0, "");
