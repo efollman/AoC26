@@ -1,6 +1,10 @@
 const std = @import("std");
 
-pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
+const Allocator = std.mem.Allocator;
+
+const InputErr = error{Invalid};
+
+pub fn solve(allocator: Allocator, input: []const u8) !u64 {
     _ = allocator;
 
     var lines = std.mem.splitScalar(u8, input, '\n');
