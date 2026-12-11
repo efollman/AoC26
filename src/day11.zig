@@ -9,12 +9,12 @@ const InputErr = error{Invalid};
 const OpType = enum {
     add,
     sub,
-    };
+};
 
-    const CondType = enum {
-        greater_than,
-        less_than,
-    };
+const CondType = enum {
+    greater_than,
+    less_than,
+};
 
 const Op = struct {
     op_type: OpType = .add,
@@ -23,7 +23,6 @@ const Op = struct {
     condition_type: CondType = .greater_than,
     condition_num: i64 = 0,
 };
-
 
 fn parse_input(allocator: Allocator, input: []const u8) ![]Op {
     var ops: std.ArrayList(Op) = .empty;
@@ -40,16 +39,16 @@ fn parse_input(allocator: Allocator, input: []const u8) ![]Op {
         var tokeni: usize = 0;
         while (it.next()) |token| : (tokeni += 1) {
             if (tokeni == 2) {
-                if (std.mem.eql(u8,token,"acc")) {
+                if (std.mem.eql(u8, token, "acc")) {
                     curr_op.op_type = .add;
                 } else {
                     curr_op.op_type = .sub;
-                    curr_op.num = try std.fmt.parseInt(i64,token,10);
+                    curr_op.num = try std.fmt.parseInt(i64, token, 10);
                 }
                 tokeni += 1;
             }
             if (tokeni == 5 and curr_op.op_type == .add) {
-                curr_op.num = try std.fmt.parseInt(i64,token,10);
+                curr_op.num = try std.fmt.parseInt(i64, token, 10);
             }
             if (tokeni == 8) {
                 curr_op.conditional = true;
@@ -60,10 +59,10 @@ fn parse_input(allocator: Allocator, input: []const u8) ![]Op {
                 }
             }
             if (tokeni == 9) {
-                curr_op.condition_num = try std.fmt.parseInt(i64,token,10);
+                curr_op.condition_num = try std.fmt.parseInt(i64, token, 10);
             }
         }
-        try ops.append(allocator,curr_op);
+        try ops.append(allocator, curr_op);
     }
 
     return try ops.toOwnedSlice(allocator);
@@ -87,11 +86,10 @@ fn run_program(ops: []const Op, start: i64) i64 {
 }
 
 pub fn solve(allocator: Allocator, input: []const u8) !i64 {
-
-    const ops = try parse_input(allocator,input);
+    const ops = try parse_input(allocator, input);
     defer allocator.free(ops);
 
-    const location_id = run_program(ops,2026);
+    const location_id = run_program(ops, 2026);
     return location_id;
 }
 

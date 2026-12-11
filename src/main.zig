@@ -74,7 +74,7 @@ pub fn main(init: std.process.Init) !void {
         // 7 => .{ .day7 = try day7.solve(allocator, input) },
         8 => .{ .string = try day8.solve(allocator, input) },
         9 => .{ .normal = try day9.solve(allocator, input) },
-        11 => .{ .signed = try day11.solve(allocator,input)},
+        11 => .{ .signed = try day11.solve(allocator, input) },
         else => return error.DayNotImplemented,
     };
     defer answer.deinit(allocator);

@@ -122,15 +122,12 @@ fn deduce_current_trace(charMat: [][]u8, pos: Point2usize) ?u8 {
         }
     }
 
-
     if (trace_sum != 2 and trace_sum + possible_sum == 2) {
         for (&connect_ltrb) |*contype| {
             if (contype.* == .possible) contype.* = .trace;
         }
         trace_sum = 2;
     }
-
-
 
     if (trace_sum == 2) {
         if (connect_ltrb[0] == .trace and connect_ltrb[1] == .trace) return 'J';
