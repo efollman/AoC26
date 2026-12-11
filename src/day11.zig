@@ -1,3 +1,5 @@
+// part 1 done, part 2 is ... probematic
+
 const std = @import("std");
 
 const Allocator = std.mem.Allocator;
@@ -110,9 +112,9 @@ test "day11 Ex" {
     );
 }
 
-// test "day11 real" {
-//     try test_day_path(0, "Input/day11.txt");
-// }
+test "day11 real" {
+    try test_day_path(8664832, "Input/day11.txt");
+}
 
 fn test_day_string(expected: i64, text: []const u8) !void {
     const result = try solve(std.testing.allocator, text);

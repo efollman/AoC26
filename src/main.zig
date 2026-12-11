@@ -10,7 +10,7 @@ const day5 = @import("day5.zig");
 const day6 = @import("day6.zig");
 // const day7 = @import("day7.zig"); // p1
 const day8 = @import("day8.zig"); // p1
-// const day9 = @import("day9.zig");
+const day9 = @import("day9.zig");
 // const day10 = @import("day10.zig");
 const day11 = @import("day11.zig");
 // const day12 = @import("day12.zig");
@@ -73,6 +73,7 @@ pub fn main(init: std.process.Init) !void {
         6 => .{ .day6 = try day6.solve(allocator, input, .{ .x = 47, .y = 30 }, .{ .x = 29, .y = 59 }, 2026) },
         // 7 => .{ .day7 = try day7.solve(allocator, input) },
         8 => .{ .string = try day8.solve(allocator, input) },
+        9 => .{ .normal = try day9.solve(allocator, input) },
         11 => .{ .signed = try day11.solve(allocator,input)},
         else => return error.DayNotImplemented,
     };

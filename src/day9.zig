@@ -1,5 +1,5 @@
-// UNFINISHED P1
-//part one seems more complicated than it is, im guessing part two is going to be some sort of crazy optimization problem (fill all traces type thing?)
+// p1 finished p2 about as stinky as expected code is also messy and will likely be hard to adapt
+// (bucket fill unknown and check for two traces availabe? (no even example is less defined) would still have to optimize loop? or is fill all expected?)
 
 const std = @import("std");
 
@@ -15,9 +15,9 @@ const InputErr = error{Invalid};
 //     connects_down: bool = false,
 // };
 
-const Point2i32 = struct {
-    x: i32 = -1,
-    y: i32 = -1,
+const Point2usize = struct {
+    x: usize,
+    y: usize,
 };
 
 const ConnectType = enum {
@@ -35,7 +35,7 @@ fn parse_input(allocator: Allocator, input: []const u8) ![][]u8 {
         charMat.deinit(allocator);
     }
 
-    var x_size = 0;
+    var x_size: usize = 0;
 
     var lines = std.mem.splitScalar(u8, input, '\n');
     while (lines.next()) |raw_line| {
@@ -50,29 +50,25 @@ fn parse_input(allocator: Allocator, input: []const u8) ![][]u8 {
     return try charMat.toOwnedSlice(allocator);
 }
 
-// fn trace_props(char: u8) !TraceProps {
-//     if (char == '#') {
-//         try trace_line.append(allocator, .{});
-//     } else if (char == '.') {
-//         try trace_line.append(allocator, .{ .trace = false, .connects_right = true, .connects_left = true, .connects_down = true, .connects_up = true });
-//     } else if (char == '|') {
-//         try trace_line.append(allocator, .{ .trace = true, .connects_up = true, .connects_down = true });
-//     } else if (char == '-') {
-//         try trace_line.append(allocator, .{ .trace = true, .connects_left = true, .connects_right = true });
-//     } else if (char == 'F') {
-//         try trace_line.append(allocator, .{ .trace = true, .connects_down = true, .connects_right = true });
-//     } else if (char == '7') {
-//         try trace_line.append(allocator, .{ .trace = true, .connects_left = true, .connects_down = true });
-//     } else if (char == 'L') {
-//         try trace_line.append(allocator, .{ .trace = true, .connects_up = true, .connects_right = true });
-//     } else if (char == 'J') {
-//         try trace_line.append(allocator, .{ .trace = true, .connects_left = true, .connects_up = true });
-//     } else return InputErr.Invalid;
-// }
-//
-fn deduce_traces(charMat: [][]u8) !void {}
+fn deduce_traces(charMat: [][]u8) void {
+    var change: bool = true;
 
-fn deduce_current_trace(charMat: [][]u8, pos: Point2i32) u8 {
+    while (change) {
+        change = false;
+        for (charMat, 0..) |*row, i| {
+            for (row.*, 0..) |*c, j| {
+                if (c.* == '.') {
+                    if (deduce_current_trace(charMat, .{ .x = j, .y = i })) |char| {
+                        c.* = char;
+                        change = true;
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn deduce_current_trace(charMat: [][]u8, pos: Point2usize) ?u8 {
     const x_size = charMat[0].len;
     const y_size = charMat.len;
 
@@ -88,7 +84,7 @@ fn deduce_current_trace(charMat: [][]u8, pos: Point2i32) u8 {
         }
     }
     // right
-    if (pos.x < x_size) {
+    if (pos.x < x_size - 1) {
         const right = charMat[pos.y][pos.x + 1];
         if (right == '.') {
             connect_ltrb[2] = .possible;
@@ -100,37 +96,114 @@ fn deduce_current_trace(charMat: [][]u8, pos: Point2i32) u8 {
     if (pos.y > 0) {
         const top = charMat[pos.y - 1][pos.x];
         if (top == '.') {
-            connect_ltrb[0] = .possible;
+            connect_ltrb[1] = .possible;
         } else if (top == '7' or top == 'F' or top == '|') {
-            connect_ltrb[0] = .trace;
+            connect_ltrb[1] = .trace;
         }
     }
     // bottom
-    if (pos.y < y_size) {
+    if (pos.y < y_size - 1) {
         const bottom = charMat[pos.y + 1][pos.x];
         if (bottom == '.') {
-            connect_ltrb[2] = .possible;
+            connect_ltrb[3] = .possible;
         } else if (bottom == 'L' or bottom == 'J' or bottom == '|') {
-            connect_ltrb[2] = .trace;
+            connect_ltrb[3] = .trace;
         }
     }
 
+    var trace_sum: usize = 0;
+    var possible_sum: usize = 0;
+
+    for (connect_ltrb) |contype| {
+        switch (contype) {
+            .trace => trace_sum += 1,
+            .possible => possible_sum += 1,
+            else => {},
+        }
+    }
+
+
+    if (trace_sum != 2 and trace_sum + possible_sum == 2) {
+        for (&connect_ltrb) |*contype| {
+            if (contype.* == .possible) contype.* = .trace;
+        }
+        trace_sum = 2;
+    }
+
+
+
+    if (trace_sum == 2) {
+        if (connect_ltrb[0] == .trace and connect_ltrb[1] == .trace) return 'J';
+        if (connect_ltrb[0] == .trace and connect_ltrb[2] == .trace) return '-';
+        if (connect_ltrb[0] == .trace and connect_ltrb[3] == .trace) return '7';
+        if (connect_ltrb[1] == .trace and connect_ltrb[2] == .trace) return 'L';
+        if (connect_ltrb[1] == .trace and connect_ltrb[3] == .trace) return '|';
+        if (connect_ltrb[2] == .trace and connect_ltrb[3] == .trace) return 'F';
+    }
+
+    return null;
     //return char based on connect_ltrb
 }
 
-pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
-    var charMat = try parse_input(allocator, input);
+fn calc_time(charMat: []const []const u8) u64 {
+    var microseconds: u64 = 0;
+    for (charMat, 0..) |row, i| {
+        for (row, 0..) |c, j| {
+            const basetime: u64 = switch (c) {
+                '|' => 2,
+                '-' => 3,
+                'F' => 5,
+                '7' => 7,
+                'L' => 11,
+                'J' => 13,
+                else => 0,
+            };
 
-    return 0;
+            microseconds += basetime * (1 + (i) * 1 + j * 1000);
+        }
+    }
+    return microseconds;
+}
+
+pub fn solve(allocator: std.mem.Allocator, input: []const u8) !u64 {
+    const charMat = try parse_input(allocator, input);
+    defer {
+        for (charMat) |item| {
+            allocator.free(item);
+        }
+        allocator.free(charMat);
+    }
+
+    deduce_traces(charMat);
+
+    // for (charMat) |line| {
+    //     std.debug.print("{s}\n", .{line});
+    // }
+    // std.debug.print("\n", .{});
+
+    const time: u64 = calc_time(charMat);
+
+    return time;
 }
 
 test "day9 Ex" {
-    try test_day_string(0, "");
+    try test_day_string(1853455,
+        \\..........
+        \\.|.F..|...
+        \\..|....-..
+        \\...L.F-..J
+        \\L...#...-.
+        \\.....-...|
+        \\..7#L..|..
+        \\|.........
+        \\..||..-.-.
+        \\..........
+    );
 }
 
-test "day9 real" {
-    try test_day_path(0, "Input/day9.txt");
-}
+// test "day9 real" {
+//     try test_day_path(0, "Input/day9.txt");
+// }
 
 fn test_day_string(expected: u64, text: []const u8) !void {
     const result = try solve(std.testing.allocator, text);

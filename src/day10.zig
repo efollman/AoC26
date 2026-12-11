@@ -1,4 +1,5 @@
-// NOT STARTED
+// NOT STARTED A* is probalbly possible, though djkstras would be a lot simpler
+// need to parse nodes with values first then pathfind
 
 const std = @import("std");
 
