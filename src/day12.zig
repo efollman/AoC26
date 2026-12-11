@@ -16,12 +16,12 @@ pub fn solve(allocator: Allocator, input: []const u8) !u64 {
     return 0;
 }
 
-test "dayn Ex" {
+test "day12 Ex" {
     try test_day_string(0, "");
 }
 
-test "dayn real" {
-    try test_day_path(0, "Input/dayn.txt");
+test "day12 real" {
+    try test_day_path(0, "Input/day12.txt");
 }
 
 fn test_day_string(expected: u64, text: []const u8) !void {

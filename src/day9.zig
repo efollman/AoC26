@@ -1,3 +1,4 @@
+// UNFINISHED P1
 //part one seems more complicated than it is, im guessing part two is going to be some sort of crazy optimization problem (fill all traces type thing?)
 
 const std = @import("std");
