@@ -1,2 +1,6 @@
 .*
+!.gitignore
+!.gitattributes
+!.github/
+!.github/**
 zig-out
