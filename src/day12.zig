@@ -261,7 +261,7 @@ fn cleardistMat(distMat: [][]u32) void {
     }
 }
 
-// working on this, need to refactor a bit with a node type methinks (instead of matrix based just pointers between nodes)
+// working on this, need to refactor a bit with a node type methinks (instead of matrix based just pointers between nodes) if node holds 4 distances (from each side) you could walk the nodes once from each side
 fn pathfind_nodes(allocator: Allocator, map: [][]u8, distMat: [][]u32, start: [2]i32, end: [2]i32) !?u64 {
     var heads: std.Deque([3]i32) = .empty;
     defer heads.deinit(allocator);
