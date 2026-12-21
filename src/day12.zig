@@ -218,59 +218,102 @@ fn getroomPtr(rooms: []Room, name: u8) *Room {
     }
 }
 
-fn findnextpaths(allocator: Allocator, room: *Room) !void {
+const Node = struct {
+    dist: u32 = std.math.maxInt(u32),
+    connect_left: ?NodeConnection = null,
+    connect_right: ?NodeConnection = null,
+    connect_top: ?NodeConnection = null,
+    connect_bot: ?NodeConnection = null,
+};
+
+const NodeConnection = struct {
+    node: *Node,
+    cost: u32,
+};
+
+fn find_node_paths(allocator: Allocator, rooms: []Room, room: *Room) !void {
     const size = room.room_text[0].len;
-    const mid: i32 = @intCast(@divFloor(size, 2));
+    const mid: usize = @intCast(@divFloor(size, 2));
 
-    const distMat = try allocator.alloc([]u32, size);
-    var alloclines: usize = 0;
-    defer {
-        for (distMat[0..alloclines]) |line| {
-            allocator.free(line);
+    const left: [2]usize = .{ mid, 0 };
+    const right: [2]usize = .{ mid, @intCast(size - 1) };
+    const top: [2]usize = .{ 0, mid };
+    const bot: [2]usize = .{ @intCast(size - 1), mid };
+
+    const leftNode: *Node = undefined;
+    const rightNode: *Node = undefined;
+    const topNode: *Node = undefined;
+    const botNode: *Node = undefined;
+
+    const nodes: []Node = try allocator.alloc(Node, size * size * 4);
+    nodes = @splat(.{});
+    defer nodes.deinit(allocator);
+
+    for (room.recurse_text, 0..) |slice, i| {
+        for (slice, 0..) |room_name, j| {
+            const list_loc: usize = (i * size + j) * 4;
+            const recurse_room = getroomPtr(rooms, room_name);
+            for (0..4) |_| try nodes.append(.{});
+            const currLeftNode = &nodes[list_loc];
+            const currRightNode = &nodes[list_loc + 1];
+            const currTopNode = &nodes[list_loc + 2];
+            const currBotNode = &nodes[list_loc + 3];
+
+            if (recurse_room.paths.lt) |cost| {
+                currLeftNode.connect_bot.? = .{ .node = currTopNode, .cost = cost };
+                currTopNode.connect_bot.? = .{ .node = currLeftNode, .cost = cost };
+            }
+            if (recurse_room.paths.lr) |cost| {
+                currLeftNode.connect_bot.? = .{ .node = currRightNode, .cost = cost };
+                currRightNode.connect_bot.? = .{ .node = currLeftNode, .cost = cost };
+            }
+            if (recurse_room.paths.lb) |cost| {
+                currLeftNode.connect_bot.? = .{ .node = currBotNode, .cost = cost };
+                currBotNode.connect_bot.? = .{ .node = currLeftNode, .cost = cost };
+            }
+            if (recurse_room.paths.tr) |cost| {
+                currTopNode.connect_bot.? = .{ .node = currRightNode, .cost = cost };
+                currRightNode.connect_bot.? = .{ .node = currTopNode, .cost = cost };
+            }
+            if (recurse_room.paths.tb) |cost| {
+                currTopNode.connect_bot.? = .{ .node = currBotNode, .cost = cost };
+                currBotNode.connect_bot.? = .{ .node = currTopNode, .cost = cost };
+            }
+            if (recurse_room.paths.rb) |cost| {
+                currRightNode.connect_bot.? = .{ .node = currBotNode, .cost = cost };
+                currBotNode.connect_bot.? = .{ .node = currRightNode, .cost = cost };
+            }
         }
-        allocator.free(distMat);
-    }
-    for (distMat) |*slice| {
-        slice.* = try allocator.alloc(u32, size);
-        alloclines += 1;
-        for (slice.*) |*num| {
-            num.* = std.math.maxInt(u32);
-        }
     }
 
-    const left: [2]i32 = .{ mid, 0 };
-    const right: [2]i32 = .{ mid, @intCast(size - 1) };
-    const top: [2]i32 = .{ 0, mid };
-    const bot: [2]i32 = .{ @intCast(size - 1), mid };
-
-    room.paths.lt = try pathfind_nodes(allocator, room.recurse_text, distMat, left, top);
-    room.paths.lr = try pathfind_nodes(allocator, room.recurse_text, distMat, left, right); //we are redooing a lot of work here for no reason pls fixy
-    room.paths.lb = try pathfind_nodes(allocator, room.recurse_text, distMat, left, bot);
+    room.next_paths.lt = try pathfind_nodes(allocator, room.recurse_text, nodes, left, top);
+    room.next_paths.lr = try pathfind_nodes(allocator, room.recurse_text, nodes, left, right); //we are redooing a lot of work here for no reason pls fixy
+    room.next_paths.lb = try pathfind_nodes(allocator, room.recurse_text, nodes, left, bot);
     cleardistMat(distMat);
-    room.paths.tr = try pathfind_nodes(allocator, room.recurse_text, distMat, top, right);
-    room.paths.tb = try pathfind_nodes(allocator, room.recurse_text, distMat, top, bot);
+    room.next_paths.tr = try pathfind_nodes(allocator, room.recurse_text, nodes, top, right);
+    room.next_paths.tb = try pathfind_nodes(allocator, room.recurse_text, nodes, top, bot);
     cleardistMat(distMat);
-    room.paths.rb = try pathfind_nodes(allocator, room.recurse_text, distMat, right, bot);
+    room.next_paths.rb = try pathfind_nodes(allocator, room.recurse_text, nodes, right, bot);
 }
 
-fn cleardistMat(distMat: [][]u32) void {
+fn cleardistMat(distMat: [][]Node) void {
     for (distMat) |line| {
-        for (line) |*num| {
-            num.* = std.math.maxInt(u32);
+        for (line) |*node| {
+            node.connected_l = std.math.maxInt(u32);
         }
     }
 }
 
 // working on this, need to refactor a bit with a node type methinks (instead of matrix based just pointers between nodes) if node holds 4 distances (from each side) you could walk the nodes once from each side
-fn pathfind_nodes(allocator: Allocator, map: [][]u8, distMat: [][]u32, start: [2]i32, end: [2]i32) !?u64 {
+fn pathfind_nodes(allocator: Allocator, nodes: [][]Node, start: [2]i32, end: [2]i32) !?u64 {
     var heads: std.Deque([3]i32) = .empty;
     defer heads.deinit(allocator);
 
-    const max = map[0].len - 1;
+    const max = nodes[0].len - 1;
     const min = 0;
 
     try heads.pushBack(allocator, .{ start[0], start[1], 0 }); // third is dist traveled
-    map[@intCast(start[0])][@intCast(start[1])] = 'O';
+    nodes[@intCast(start[0])][@intCast(start[1])] = 'O';
 
     while (heads.popFront()) |curr| {
         for ([_]i32{ curr[0] + 1, curr[0] - 1, curr[0], curr[0] }, [_]i32{ curr[1], curr[1], curr[1] + 1, curr[1] - 1 }) |i, j| {
