@@ -1,12 +1,4 @@
-// current idea is recursing will make a map that is way to big, will be slow to pathfind for sure.
-// generalize to find the quickest paths for each room from each side to other (or if not possible)
-// can then use that data to solve the recursed version for each room and get new numbers
-// recurse 8 times
-//
-// i just realized after recurese the rooms have way more that one opening per side so this strategy is cooked
-// ^ apparently this just might not matter due to allignment reasons?
-//
-// current imp is not very efficient with memory allocations
+// super messy solution but it works, repeats a lot of work and allocates more memory than needed most likely.
 
 const std = @import("std");
 
@@ -212,14 +204,15 @@ fn clearpath(map: [][]u8) void {
     }
 }
 
-fn getroomPtr(rooms: []Room, name: u8) *Room {
+fn getroomPtr(rooms: []Room, name: u8) !*Room {
     for (rooms) |*room| {
         if (room.name == name) return room;
     }
+    return error{RoomNotFound}.RoomNotFound;
 }
 
 const Node = struct {
-    dist: u32 = std.math.maxInt(u32),
+    dist: u64 = std.math.maxInt(u64),
     connect_left: ?NodeConnection = null,
     connect_right: ?NodeConnection = null,
     connect_top: ?NodeConnection = null,
@@ -228,107 +221,148 @@ const Node = struct {
 
 const NodeConnection = struct {
     node: *Node,
-    cost: u32,
+    cost: u64,
 };
 
+// nasty and ugly and inelegant and uses a lot of memory, and its mother probably neglected it growing up
 fn find_node_paths(allocator: Allocator, rooms: []Room, room: *Room) !void {
     const size = room.room_text[0].len;
     const mid: usize = @intCast(@divFloor(size, 2));
 
+    //still dont fully understand why path is always gauranteed to be in the middle but we will take it.
     const left: [2]usize = .{ mid, 0 };
     const right: [2]usize = .{ mid, @intCast(size - 1) };
     const top: [2]usize = .{ 0, mid };
     const bot: [2]usize = .{ @intCast(size - 1), mid };
 
-    const leftNode: *Node = undefined;
-    const rightNode: *Node = undefined;
-    const topNode: *Node = undefined;
-    const botNode: *Node = undefined;
+    var leftNode: *Node = undefined;
+    var rightNode: *Node = undefined;
+    var topNode: *Node = undefined;
+    var botNode: *Node = undefined;
 
     const nodes: []Node = try allocator.alloc(Node, size * size * 4);
-    nodes = @splat(.{});
-    defer nodes.deinit(allocator);
+    defer allocator.free(nodes);
+    @memset(nodes, .{});
 
     for (room.recurse_text, 0..) |slice, i| {
         for (slice, 0..) |room_name, j| {
             const list_loc: usize = (i * size + j) * 4;
-            const recurse_room = getroomPtr(rooms, room_name);
-            for (0..4) |_| try nodes.append(.{});
+            const recurse_room = try getroomPtr(rooms, room_name);
             const currLeftNode = &nodes[list_loc];
             const currRightNode = &nodes[list_loc + 1];
             const currTopNode = &nodes[list_loc + 2];
             const currBotNode = &nodes[list_loc + 3];
 
             if (recurse_room.paths.lt) |cost| {
-                currLeftNode.connect_bot.? = .{ .node = currTopNode, .cost = cost };
-                currTopNode.connect_bot.? = .{ .node = currLeftNode, .cost = cost };
+                currLeftNode.connect_top = .{ .node = currTopNode, .cost = @intCast(cost) };
+                currTopNode.connect_left = .{ .node = currLeftNode, .cost = @intCast(cost) };
             }
             if (recurse_room.paths.lr) |cost| {
-                currLeftNode.connect_bot.? = .{ .node = currRightNode, .cost = cost };
-                currRightNode.connect_bot.? = .{ .node = currLeftNode, .cost = cost };
+                currLeftNode.connect_right = .{ .node = currRightNode, .cost = @intCast(cost) };
+                currRightNode.connect_left = .{ .node = currLeftNode, .cost = @intCast(cost) };
             }
             if (recurse_room.paths.lb) |cost| {
-                currLeftNode.connect_bot.? = .{ .node = currBotNode, .cost = cost };
-                currBotNode.connect_bot.? = .{ .node = currLeftNode, .cost = cost };
+                currLeftNode.connect_bot = .{ .node = currBotNode, .cost = @intCast(cost) };
+                currBotNode.connect_left = .{ .node = currLeftNode, .cost = @intCast(cost) };
             }
             if (recurse_room.paths.tr) |cost| {
-                currTopNode.connect_bot.? = .{ .node = currRightNode, .cost = cost };
-                currRightNode.connect_bot.? = .{ .node = currTopNode, .cost = cost };
+                currTopNode.connect_right = .{ .node = currRightNode, .cost = @intCast(cost) };
+                currRightNode.connect_top = .{ .node = currTopNode, .cost = @intCast(cost) };
             }
             if (recurse_room.paths.tb) |cost| {
-                currTopNode.connect_bot.? = .{ .node = currBotNode, .cost = cost };
-                currBotNode.connect_bot.? = .{ .node = currTopNode, .cost = cost };
+                currTopNode.connect_bot = .{ .node = currBotNode, .cost = @intCast(cost) };
+                currBotNode.connect_top = .{ .node = currTopNode, .cost = @intCast(cost) };
             }
             if (recurse_room.paths.rb) |cost| {
-                currRightNode.connect_bot.? = .{ .node = currBotNode, .cost = cost };
-                currBotNode.connect_bot.? = .{ .node = currRightNode, .cost = cost };
+                currRightNode.connect_bot = .{ .node = currBotNode, .cost = @intCast(cost) };
+                currBotNode.connect_right = .{ .node = currRightNode, .cost = @intCast(cost) };
             }
+
+            // connect neighboring rooms
+            if (i != 0) {
+                const aboveNode: *Node = &nodes[(((i - 1) * size + j) * 4) + 3];
+
+                currTopNode.connect_top = .{ .node = aboveNode, .cost = 1 };
+                aboveNode.connect_bot = .{ .node = currTopNode, .cost = 1 };
+            }
+            if (j != 0) {
+                const sideNode: *Node = &nodes[((i * size + (j - 1)) * 4) + 1];
+
+                currLeftNode.connect_left = .{ .node = sideNode, .cost = 1 };
+                sideNode.connect_right = .{ .node = currLeftNode, .cost = 1 };
+            }
+
+            // find special starting nodes
+            if (i == left[0] and j == left[1]) leftNode = currLeftNode;
+            if (i == right[0] and j == right[1]) rightNode = currRightNode;
+            if (i == top[0] and j == top[1]) topNode = currTopNode;
+            if (i == bot[0] and j == bot[1]) botNode = currBotNode;
         }
     }
 
-    room.next_paths.lt = try pathfind_nodes(allocator, room.recurse_text, nodes, left, top);
-    room.next_paths.lr = try pathfind_nodes(allocator, room.recurse_text, nodes, left, right); //we are redooing a lot of work here for no reason pls fixy
-    room.next_paths.lb = try pathfind_nodes(allocator, room.recurse_text, nodes, left, bot);
-    cleardistMat(distMat);
-    room.next_paths.tr = try pathfind_nodes(allocator, room.recurse_text, nodes, top, right);
-    room.next_paths.tb = try pathfind_nodes(allocator, room.recurse_text, nodes, top, bot);
-    cleardistMat(distMat);
-    room.next_paths.rb = try pathfind_nodes(allocator, room.recurse_text, nodes, right, bot);
+    // const testNode = leftNode;
+    // std.debug.print("testNode: {any}", .{testNode.connect_right.?.node.connect_right});
+
+    room.next_paths.lt = try pathfind_nodes(allocator, leftNode, topNode);
+    clearNodes(nodes);
+    room.next_paths.lr = try pathfind_nodes(allocator, leftNode, rightNode); //we are redooing a lot of work here for no reason pls fixy (pt II electric boogaloo)
+    clearNodes(nodes);
+    room.next_paths.lb = try pathfind_nodes(allocator, leftNode, botNode);
+    clearNodes(nodes);
+    room.next_paths.tr = try pathfind_nodes(allocator, topNode, rightNode);
+    clearNodes(nodes);
+    room.next_paths.tb = try pathfind_nodes(allocator, topNode, botNode);
+    clearNodes(nodes);
+    room.next_paths.rb = try pathfind_nodes(allocator, rightNode, botNode);
 }
 
-fn cleardistMat(distMat: [][]Node) void {
-    for (distMat) |line| {
-        for (line) |*node| {
-            node.connected_l = std.math.maxInt(u32);
-        }
+fn clearNodes(nodes: []Node) void {
+    for (nodes) |*node| {
+        node.dist = std.math.maxInt(u64);
     }
 }
 
 // working on this, need to refactor a bit with a node type methinks (instead of matrix based just pointers between nodes) if node holds 4 distances (from each side) you could walk the nodes once from each side
-fn pathfind_nodes(allocator: Allocator, nodes: [][]Node, start: [2]i32, end: [2]i32) !?u64 {
-    var heads: std.Deque([3]i32) = .empty;
+fn pathfind_nodes(allocator: Allocator, startNode: *Node, endNode: *Node) !?u64 {
+    var heads: std.Deque(*Node) = .empty;
     defer heads.deinit(allocator);
 
-    const max = nodes[0].len - 1;
-    const min = 0;
+    try heads.pushBack(allocator, startNode);
+    startNode.dist = 0;
 
-    try heads.pushBack(allocator, .{ start[0], start[1], 0 }); // third is dist traveled
-    nodes[@intCast(start[0])][@intCast(start[1])] = 'O';
-
-    while (heads.popFront()) |curr| {
-        for ([_]i32{ curr[0] + 1, curr[0] - 1, curr[0], curr[0] }, [_]i32{ curr[1], curr[1], curr[1] + 1, curr[1] - 1 }) |i, j| {
-            if (i > max or i < min or j > max or j < min) continue;
-            if (i == end[0] and j == end[1]) return @intCast(curr[2] + 1);
-            if (distMat[@intCast(i)][@intCast(j)] > curr[2] + 1) {
-                distMat[@intCast(i)][@intCast(j)] = curr[2] + 1;
-                try heads.pushBack(allocator, .{ i, j, curr[2] + 1 });
+    while (heads.popFront()) |currNode| {
+        if (currNode.connect_left) |connection| {
+            const candidateDist = currNode.dist + connection.cost;
+            if (candidateDist < connection.node.dist) {
+                connection.node.dist = candidateDist;
+                try heads.pushBack(allocator, connection.node);
+            }
+        }
+        if (currNode.connect_right) |connection| {
+            const candidateDist = currNode.dist + connection.cost;
+            if (candidateDist < connection.node.dist) {
+                connection.node.dist = candidateDist;
+                try heads.pushBack(allocator, connection.node);
+            }
+        }
+        if (currNode.connect_top) |connection| {
+            const candidateDist = currNode.dist + connection.cost;
+            if (candidateDist < connection.node.dist) {
+                connection.node.dist = candidateDist;
+                try heads.pushBack(allocator, connection.node);
+            }
+        }
+        if (currNode.connect_bot) |connection| {
+            const candidateDist = currNode.dist + connection.cost;
+            if (candidateDist < connection.node.dist) {
+                connection.node.dist = candidateDist;
+                try heads.pushBack(allocator, connection.node);
             }
         }
     }
-
-    if (distMat[@intCast(end[0])][@intCast(end[1])] == std.math.maxInt(u32)) {
-        return null;
-    } else return distMat[@intCast(end[0])][@intCast(end[1])];
+    if (endNode.dist != std.math.maxInt(u64)) {
+        return endNode.dist;
+    } else return null;
 }
 
 pub fn solve(allocator: Allocator, input: []const u8) !u64 {
@@ -342,14 +376,27 @@ pub fn solve(allocator: Allocator, input: []const u8) !u64 {
 
     for (rooms) |*room| {
         try findallpaths(allocator, room);
-        std.debug.print("{any}\n", .{room.paths});
+        // std.debug.print("{any}\n", .{room.paths});
     }
 
-    return 0;
+    // +1 for initial "mundane" expansion +8 for 8 recursive expansions
+    for (0..8 + 1) |_| {
+        for (rooms) |*room| {
+            try find_node_paths(allocator, rooms, room);
+            // std.debug.print("{any}\n", .{room.next_paths});
+        }
+        for (rooms) |*room| {
+            room.paths = room.next_paths;
+        }
+    }
+
+    const roomT = try getroomPtr(rooms, 'T');
+
+    return roomT.paths.lr orelse error{PathNotFound}.PathNotFound;
 }
 
 test "day12 Ex" {
-    try test_day_string(0,
+    try test_day_string(19472200,
         \\Room "T":
         \\
         \\92tt9
@@ -411,9 +458,9 @@ test "day12 Ex" {
     );
 }
 
-// test "day12 real" {
-//     try test_day_path(0, "Input/day12.txt");
-// }
+test "day12 real" {
+    try test_day_path(917387126952128, "Input/day12.txt");
+}
 
 fn test_day_string(expected: u64, text: []const u8) !void {
     const result = try solve(std.testing.allocator, text);
