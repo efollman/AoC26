@@ -1,4 +1,5 @@
 // part 1 done, part 2 is ... probematic
+// need to make a Range type, should be able to work backwords, will need to be a list as it will progressively split
 
 const std = @import("std");
 
