@@ -172,6 +172,10 @@ fn combine_ranges(ranges: *std.ArrayList(Range)) void {
     ranges.shrinkRetainingCapacity(write + 1);
 }
 
+fn rangeLessThanFn(_: void, range1: Range, range2: Range) bool {
+    return range1.low < range2.low;
+}
+
 pub fn solve(allocator: Allocator, input: []const u8) !u64 {
     const ops = try parse_input(allocator, input);
     defer allocator.free(ops);
@@ -185,9 +189,6 @@ pub fn solve(allocator: Allocator, input: []const u8) !u64 {
     }
 
     return num_ids;
-}
-fn rangeLessThanFn(_: void, range1: Range, range2: Range) bool {
-    return range1.low < range2.low;
 }
 
 test "day11 Ex" {
