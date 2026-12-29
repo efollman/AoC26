@@ -12,7 +12,7 @@ const day7 = @import("day7.zig");
 const day8 = @import("day8.zig"); // p1
 const day9 = @import("day9.zig"); //p1
 const day10 = @import("day10.zig"); // p1
-const day11 = @import("day11.zig"); // p1
+const day11 = @import("day11.zig");
 const day12 = @import("day12.zig");
 
 const Answer = union(enum) {
@@ -20,7 +20,6 @@ const Answer = union(enum) {
     string: []const u8,
     day6: day6.Point2i32,
     day7: day7.Point2f32,
-    signed: i64,
 
     pub fn deinit(self: Answer, allocator: std.mem.Allocator) void {
         switch (self) {
@@ -75,7 +74,7 @@ pub fn main(init: std.process.Init) !void {
         8 => .{ .string = try day8.solve(allocator, input) },
         9 => .{ .normal = try day9.solve(allocator, input) },
         10 => .{ .normal = try day10.solve(allocator, input) },
-        11 => .{ .signed = try day11.solve(allocator, input) },
+        11 => .{ .normal = try day11.solve(allocator, input) },
         12 => .{ .normal = try day12.solve(allocator, input) },
         else => return error.DayNotImplemented,
     };
@@ -106,9 +105,6 @@ pub fn main(init: std.process.Init) !void {
 
     switch (answer) {
         .normal => |value| {
-            try stdout_writer.print("Day {d}: {d}\n", .{ day, value });
-        },
-        .signed => |value| {
             try stdout_writer.print("Day {d}: {d}\n", .{ day, value });
         },
         .day6 => |point| {
