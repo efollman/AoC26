@@ -58,9 +58,6 @@ pub fn main(init: std.process.Init) !void {
     );
     defer arena.free(input);
 
-    const warmup = try allocator.alloc(u8, 64 * 1024);
-    allocator.free(warmup);
-
     const start = std.Io.Clock.Timestamp.now(init.io, .awake);
 
     const answer: Answer = switch (day) {
